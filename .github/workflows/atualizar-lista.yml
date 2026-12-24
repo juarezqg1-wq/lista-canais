@@ -1,0 +1,19 @@
+name: Atualizar lista de canais
+on:
+  schedule:
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir -p lista && python3 converter.py
+      - run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add lista/saimo-canais.m3u
+          git diff --cached --quiet || git commit -m "Atualiza lista de canais"
+          git push
