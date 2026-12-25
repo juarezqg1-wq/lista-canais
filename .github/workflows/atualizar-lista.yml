@@ -15,6 +15,6 @@ jobs:
       - run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add lista/saimo-canais.m3u lista/epg.json
+          git add lista/saimo-canais.m3u lista/epg.json lista/relatorio-celular.txt
           git diff --cached --quiet || git commit -m "Atualiza lista de canais e guia (EPG)"
           git push
