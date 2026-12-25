@@ -5,16 +5,27 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: atualizar-lista
+  cancel-in-progress: false
 jobs:
   atualizar:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - run: python3 lista/converter.py
-      - run: |
+      - name: Validar lista e guia antes de publicar
+        run: |
+          test "$(grep -c '^#EXTINF' lista/saimo-canais.m3u)" -ge 100
+          python3 -m json.tool lista/epg.json > /dev/null
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add lista/saimo-canais.m3u lista/epg.json lista/relatorio-celular.txt
           git diff --cached --quiet || git commit -m "Atualiza lista de canais e guia (EPG)"
-          git push
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:${GITHUB_REF_NAME}
