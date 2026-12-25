@@ -55,7 +55,7 @@ def probe(url, timeout=14):
 
 
 def phone_ok(c):
-    return any(u.startswith('https://') and '.mpd' not in u and
+    return any(u.startswith('https://') and not u.lower().split('?')[0].endswith('.mpd') and
                c['probe'][str(j)]['codec'] in PHONE
                for j, u in enumerate(c['sources']))
 
@@ -84,7 +84,7 @@ def main():
                c['probe'][str(j)]['codec'] == 'hevc'
                for j, u in enumerate(c['sources'])):
             return 'HEVC sem reserva H.264'
-        if all(u.startswith('http://') for u in c['sources']):
+        if c['sources'] and all(u.startswith('http://') for u in c['sources']):
             return 'só http (mixed content)'
         return 'fonte morta/403/timeout'
 
