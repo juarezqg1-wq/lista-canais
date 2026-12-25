@@ -33,6 +33,27 @@ def playable(f):
     return not f.lower().split('?')[0].endswith('.txt')
 
 
+# Reservas extras H.264 p/ o celular (auditoria 2026-12-25: 150 de 392
+# canais sem fonte tocável no celular — HEVC sem reserva H.264, só http
+# ou fonte morta; na TV o HLS nativo toca HEVC/http normalmente).
+# Entram DEPOIS das fontes atuais: a fonte principal da TV não muda e
+# nenhum canal fica mais lento ou troca pra fonte pior na TV. No celular
+# o app pula HEVC/403 rápido e cai nestas. Só entra fonte https H.264
+# com CORS aberto, conferida tocando (ffprobe + preview):
+# - Discovery Channel: variante UHD do mesmo servidor da lista é
+#   H.264 1080p (a principal HD+ é HEVC 720p; a reserva redecanais
+#   exige Referer, que o navegador não pode mandar, e retorna 403).
+# - RAI Italia: feed oficial europeu H.264 1080p (iptv-org).
+# MasterChef/Pluto ficou fora: CORS só p/ pluto.tv. Reauditar com
+# lista/auditar_celular.py quando a lista mudar muito.
+EXTRA_FALLBACKS = {
+    'Discovery Channel': [
+        'https://live.lixe.net/hls/g3/DISCOVERY%20UHD%20TV/index.m3u8'],
+    'RAI Italia': [
+        'https://d3k8wzt41aflvx.cloudfront.net/RAIEU/Live.m3u8'],
+}
+
+
 def attr(v):
     # atributo EXTINF entre aspas: aspas/quebra de linha quebram a linha
     return re.sub(r'["\r\n]+', '', v or '').strip()
@@ -56,6 +77,10 @@ for c in channels:
         fontes = c['fontes'][:1]
     if not fontes:
         continue
+    # reserva extra H.264 (celular) sempre depois das fontes atuais
+    for extra in EXTRA_FALLBACKS.get(c['name'].strip(), []):
+        if extra not in fontes:
+            fontes.append(extra)
     logo = ' tvg-logo="%s"' % attr(c['logo']) if c['logo'] else ''
     grp = ' group-title="%s"' % attr(c['cat']) if c['cat'] else ''
     # Fontes reserva no atributo x-fallback (URLs percent-encoded,
@@ -82,6 +107,28 @@ if n_canais < 100 or (prev_canais and n_canais < prev_canais * 0.5):
 open('lista/saimo-canais.m3u', 'w', encoding='utf-8').write('\n'.join(out) + '\n')
 print(n_canais, 'canais,', n_fontes, 'fontes')
 
+# Relatório permanente do celular: canais só-http (mixed content na
+# página https do preview; na TV tocam) e reservas extras aplicadas.
+# Codec HEVC não dá pra sondar aqui sem ffprobe — a auditoria completa
+# (codec de todas as fontes) é lista/auditar_celular.py, rodada manual.
+so_http, com_extra = [], []
+for c in channels:
+    fontes = [f for f in c['fontes'] if playable(f)] or c['fontes'][:1]
+    if fontes and not any(f.startswith('https://') for f in fontes):
+        so_http.append(c['name'].strip())
+    if c['name'].strip() in EXTRA_FALLBACKS:
+        com_extra.append(c['name'].strip())
+rel = ['Relatório celular (gerado pelo conversor)',
+       '%d canais, %d fontes' % (n_canais, n_fontes),
+       'Reservas extras H.264 aplicadas: %s' % (', '.join(com_extra) or '-'),
+       'Canais só-http (%d) — no celular bloqueados (mixed content), '
+       'na TV tocam:' % len(so_http)]
+rel += ['- ' + n for n in so_http]
+open('lista/relatorio-celular.txt', 'w', encoding='utf-8').write(
+    '\n'.join(rel) + '\n')
+print('relatorio-celular.txt:', len(so_http), 'só-http,',
+      len(com_extra), 'com reserva extra')
+
 # ---- EPG compacto (epg.json) ----
 # Os feeds XMLTV do guia.txt têm 47-58 MB: inviáveis de baixar/parsear
 # na TV. O conversor (rodando no GitHub Actions) extrai só os canais da
@@ -95,6 +142,8 @@ def norm(s):
     return re.sub(r'\s+', ' ', re.sub(r'[^a-z0-9]+', ' ', s)).strip()
 
 try:
+    if os.environ.get('JTV_SKIP_EPG'):
+        raise RuntimeError('pulado (JTV_SKIP_EPG)')
     req = urllib.request.Request('https://canais-saimo.pages.dev/guia.txt',
                                  headers={'User-Agent': 'Mozilla/5.0'})
     guia = urllib.request.urlopen(req, timeout=30).read().decode('utf-8', 'replace')

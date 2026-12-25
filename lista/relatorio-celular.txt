@@ -1,0 +1,61 @@
+Relatório celular (gerado pelo conversor)
+392 canais, 967 fontes
+Reservas extras H.264 aplicadas: Discovery Channel, RAI Italia
+Canais só-http (57) — no celular bloqueados (mixed content), na TV tocam:
+- Globo PB
+- Record GO
+- Globo Araxá MG
+- Globo Integração Divinópolis
+- Globo Inter TV dos Vales
+- Globo NSC TV Blumenau
+- Globo NSC TV Centro Oeste
+- Globo NSC TV Criciúma
+- Globo NSC TV Joinville
+- Globo RBS TV Caxias do Sul
+- Globo RBS TV Cruz Alta
+- Globo RBS TV Passo Fundo
+- Globo RBS TV Pelotas
+- Globo RBS TV Santa Maria
+- Globo Rede Boa Vista
+- Globo Rede Macapá
+- Globo RPC Cascavel
+- Globo RPC Londrina
+- Globo RPC Maringa
+- Globo RPC TV Paranavai
+- Globo TV Clube Teresina
+- Globo TV Diario Mogi das Cruzes
+- Globo TV Fronteira Presidente Prudente
+- Globo TV Gazeta ES Sul
+- Globo TV Integracao Juiz de Fora
+- Globo TV Integracao Uberaba
+- Globo TV Integracao Uberlandia
+- Globo TV Mirante Cocais
+- Globo TV Mirante São Luís
+- Globo TV Rio Sul
+- Globo TV Santa Cruz
+- Globo TV Subae
+- Globo TV Tem Itapetininga
+- Globo TV Tem São José do Rio Preto
+- Globo TV Vanguarda Taubate
+- Globo Verdes Mares Cariri
+- SBT Amazonas
+- SBT Brasília
+- SBT Piaui
+- SBT Rede Massa
+- SBT Riberão Preto
+- SBT São Luis Maranhão
+- SBT SCC
+- SBT TV Difusora Caxias
+- Record Bauru
+- Record Belém
+- Record Cabralia
+- Record Campos Dos Goytacazes
+- Record Florianópolis
+- Record Interior SP
+- Record Paranaíba de Uberlândia
+- Record Ribeirão Preto
+- Record Rio Preto
+- Record Santos e Vale
+- Record SIC TV Rondônia
+- Record TV MT
+- Record ES

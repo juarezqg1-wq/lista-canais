@@ -143,7 +143,7 @@ https://live.lixe.net/hls/g3/COMBATE%20UHD%20TV/index.m3u8
 https://live.lixe.net/hls/g3/Curta%20HD%20TV/index.m3u8
 #EXTINF:-1 tvg-logo="https://pixcdn.cfd/stella/img/DjwPUc/logo.png" group-title="Esportes",DAZN 2
 https://live.lixe.net/hls/g3/DAZN%202%20TV/index.m3u8
-#EXTINF:-1 tvg-logo="https://img.faz-o-eli.online/discoverychannel.png" group-title="Documentários" x-fallback="https%3A%2F%2Fhls.redecanaisby.cv%3A8443%2Flive%2F1798063538%2FOKoGX0cEdApW7XCnUeUCrQ%2Fdiscovery-channel%2Flive.m3u8",Discovery Channel
+#EXTINF:-1 tvg-logo="https://img.faz-o-eli.online/discoverychannel.png" group-title="Documentários" x-fallback="https%3A%2F%2Fhls.redecanaisby.cv%3A8443%2Flive%2F1798063538%2FOKoGX0cEdApW7XCnUeUCrQ%2Fdiscovery-channel%2Flive.m3u8|https%3A%2F%2Flive.lixe.net%2Fhls%2Fg3%2FDISCOVERY%2520UHD%2520TV%2Findex.m3u8",Discovery Channel
 https://live.lixe.net/hls/g3/DISCOVERY%20HD%2B%20TV/index.m3u8
 #EXTINF:-1 tvg-logo="https://img.faz-o-eli.online/discoveryhh.png" group-title="Documentários" x-fallback="https%3A%2F%2Feitvplay.appmembers.com.br%2Fevent18%2Findex.m3u8%3Ftoken%3DjzFQQe9OVYP1ycd5Cqe0Av7tzx6QRtgJ",Discovery Home & Health
 https://live.lixe.net/hls/g3/DISCOVERY%20H%26H%20HD%20TV/index.m3u8
@@ -391,7 +391,7 @@ https://otte.live.fly.ww.aiv-cdn.net/gru-nitro/live/clients/dash/enc/2s8gkqz2id/
 https://otte.live.fly.ww.aiv-cdn.net/gru-nitro/live/clients/dash/enc/nelfyucw9a/out/v1/6ffb2c365ad14f88b154591beb43d1f6/cenc.mpd
 #EXTINF:-1 tvg-logo="https://pixcdn.cfd/stella/img/Y7G7CR/logo.png" group-title="Filmes e Séries",Prime Box Brazil
 https://live.lixe.net/hls/g3/Prime%20Box%20Brazil%20HD%20TV/index.m3u8
-#EXTINF:-1 tvg-logo="https://pixcdn.cfd/stella/img/Lty4PU/logo.png" group-title="TV Aberta",RAI Italia
+#EXTINF:-1 tvg-logo="https://pixcdn.cfd/stella/img/Lty4PU/logo.png" group-title="TV Aberta" x-fallback="https%3A%2F%2Fd3k8wzt41aflvx.cloudfront.net%2FRAIEU%2FLive.m3u8",RAI Italia
 https://live.lixe.net/hls/g3/Rai%20italia%20TV/index.m3u8
 #EXTINF:-1 tvg-logo="https://pixcdn.cfd/stella/img/saJVKE/logo.png" group-title="TV Aberta",RBI TV
 https://live.lixe.net/hls/g3/RBI%20TV/index.m3u8
