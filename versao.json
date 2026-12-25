@@ -1,1 +1,1 @@
-{"version": "1.7.2", "notes": "Temporadas unidas entre entradas da mesma série (One Piece completo: T1 a T23).", "apkUrl": ""}
+{"version": "1.7.3", "notes": "Verificação de atualização corrigida: sem headers que quebravam a leitura no GitHub Pages.", "apkUrl": ""}
