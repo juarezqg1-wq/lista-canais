@@ -1,4 +1,4 @@
-import re, urllib.request
+import os, re, sys, urllib.request
 from urllib.parse import quote
 
 url = 'https://canais-saimo.pages.dev/canais.txt'
@@ -33,6 +33,19 @@ def playable(f):
     return not f.lower().split('?')[0].endswith('.txt')
 
 
+def attr(v):
+    # atributo EXTINF entre aspas: aspas/quebra de linha quebram a linha
+    return re.sub(r'["\r\n]+', '', v or '').strip()
+
+
+def prev_count(path, pattern):
+    try:
+        with open(path, encoding='utf-8') as f:
+            return len(re.findall(pattern, f.read()))
+    except Exception:
+        return 0
+
+
 out = ['#EXTM3U']
 n_canais = 0
 n_fontes = 0
@@ -43,8 +56,8 @@ for c in channels:
         fontes = c['fontes'][:1]
     if not fontes:
         continue
-    logo = ' tvg-logo="%s"' % c['logo'] if c['logo'] else ''
-    grp = ' group-title="%s"' % c['cat'] if c['cat'] else ''
+    logo = ' tvg-logo="%s"' % attr(c['logo']) if c['logo'] else ''
+    grp = ' group-title="%s"' % attr(c['cat']) if c['cat'] else ''
     # Fontes reserva no atributo x-fallback (URLs percent-encoded,
     # separadas por |): players que não conhecem o atributo (LG-IPTV,
     # VLC etc.) ignoram e leem só a primeira fonte, sem duplicar canal.
@@ -52,10 +65,19 @@ for c in channels:
     fb = ''
     if len(fontes) > 1:
         fb = ' x-fallback="%s"' % '|'.join(quote(f, safe='') for f in fontes[1:])
-    out.append('#EXTINF:-1%s%s%s,%s' % (logo, grp, fb, c['name']))
+    nome = re.sub(r'["\r\n]+', ' ', c['name']).strip()
+    out.append('#EXTINF:-1%s%s%s,%s' % (logo, grp, fb, nome))
     out.append(fontes[0])
     n_canais += 1
     n_fontes += len(fontes)
+
+# Trava de sanidade: fonte devolvendo HTML/vazio com status 200 NÃO
+# pode apagar a lista boa publicada. Aborta sem escrever nada.
+prev_canais = prev_count('lista/saimo-canais.m3u', r'(?m)^#EXTINF')
+if n_canais < 100 or (prev_canais and n_canais < prev_canais * 0.5):
+    print('ABORTADO: fonte devolveu só %d canais (anterior: %d); '
+          'lista publicada mantida.' % (n_canais, prev_canais))
+    sys.exit(1)
 
 open('lista/saimo-canais.m3u', 'w', encoding='utf-8').write('\n'.join(out) + '\n')
 print(n_canais, 'canais,', n_fontes, 'fontes')
@@ -142,9 +164,20 @@ try:
             if key not in seen:
                 seen.add(key); uniq.append(p)
         epg[k] = uniq[:16]
-    with open('lista/epg.json', 'w', encoding='utf-8') as f:
-        json.dump({'generated': int(now), 'channels': epg}, f,
-                  ensure_ascii=False, separators=(',', ':'))
-    print('epg.json:', len(epg), 'canais com guia de', len(channels))
+    # mesma trava pro guia: não sobrescreve guia bom com vazio/magro
+    prev_epg = 0
+    try:
+        with open('lista/epg.json', encoding='utf-8') as f:
+            prev_epg = len(json.load(f).get('channels', {}))
+    except Exception:
+        pass
+    if len(epg) < 20 or (prev_epg and len(epg) < prev_epg * 0.5):
+        print('epg: guia novo com só %d canais (anterior: %d); '
+              'guia publicado mantido.' % (len(epg), prev_epg))
+    else:
+        with open('lista/epg.json', 'w', encoding='utf-8') as f:
+            json.dump({'generated': int(now), 'channels': epg}, f,
+                      ensure_ascii=False, separators=(',', ':'))
+        print('epg.json:', len(epg), 'canais com guia de', len(channels))
 except Exception as e:
     print('epg: falhou (lista segue sem guia):', e)
