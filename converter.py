@@ -59,3 +59,92 @@ for c in channels:
 
 open('lista/saimo-canais.m3u', 'w', encoding='utf-8').write('\n'.join(out) + '\n')
 print(n_canais, 'canais,', n_fontes, 'fontes')
+
+# ---- EPG compacto (epg.json) ----
+# Os feeds XMLTV do guia.txt têm 47-58 MB: inviáveis de baixar/parsear
+# na TV. O conversor (rodando no GitHub Actions) extrai só os canais da
+# nossa lista, janela -6h..+30h, e grava um JSON pequeno ao lado do .m3u.
+import json, time, unicodedata, xml.etree.ElementTree as ET
+from datetime import datetime, timezone
+
+def norm(s):
+    s = unicodedata.normalize('NFKD', s or '').encode('ascii', 'ignore').decode()
+    s = re.sub(r'\b(hd|fhd|uhd|4k|sd)\b', ' ', s.lower())
+    return re.sub(r'\s+', ' ', re.sub(r'[^a-z0-9]+', ' ', s)).strip()
+
+try:
+    req = urllib.request.Request('https://canais-saimo.pages.dev/guia.txt',
+                                 headers={'User-Agent': 'Mozilla/5.0'})
+    guia = urllib.request.urlopen(req, timeout=30).read().decode('utf-8', 'replace')
+    alias, feeds = {}, []
+    for line in guia.splitlines():
+        parts = line.split('\t')
+        if len(parts) == 3 and parts[0] == 'alias':
+            alias[norm(parts[1])] = norm(parts[2])
+        elif len(parts) == 3 and parts[0] in ('feed', 'pluto'):
+            feeds.append(parts[2].strip())
+    wanted = {}
+    for c in channels:
+        n = norm(c['name'])
+        wanted.setdefault(alias.get(n, n), []).append(n)
+    now = time.time()
+    lo, hi = now - 6 * 3600, now + 30 * 3600
+    epg = {}
+    for feed in feeds:
+        if len(epg) >= len(wanted):
+            break
+        try:
+            req = urllib.request.Request(feed, headers={'User-Agent': 'Mozilla/5.0'})
+            resp = urllib.request.urlopen(req, timeout=120)
+        except Exception as e:
+            print('epg: feed falhou', feed, e)
+            continue
+        id2names = {}
+        for event, elem in ET.iterparse(resp, events=('end',)):
+            if elem.tag == 'channel':
+                names = [norm(d.text) for d in elem.findall('display-name')]
+                hit = [n for n in names if n in wanted]
+                if hit:
+                    id2names[elem.get('id')] = hit
+                elem.clear()
+            elif elem.tag == 'programme':
+                hit = id2names.get(elem.get('channel'))
+                if hit:
+                    try:
+                        start = datetime.strptime(elem.get('start')[:14],
+                            '%Y%m%d%H%M%S').replace(tzinfo=timezone.utc).timestamp()
+                        # XMLTV traz offset; aproxima pelo campo completo
+                        off = elem.get('start')[15:].strip()
+                        if off and len(off) == 5:
+                            sign = 1 if off[0] == '+' else -1
+                            start -= sign * (int(off[1:3]) * 3600 + int(off[3:5]) * 60)
+                        stop = datetime.strptime(elem.get('stop')[:14],
+                            '%Y%m%d%H%M%S').replace(tzinfo=timezone.utc).timestamp()
+                        off = elem.get('stop')[15:].strip()
+                        if off and len(off) == 5:
+                            sign = 1 if off[0] == '+' else -1
+                            stop -= sign * (int(off[1:3]) * 3600 + int(off[3:5]) * 60)
+                    except Exception:
+                        elem.clear(); continue
+                    title_el = elem.find('title')
+                    title = title_el.text if title_el is not None else ''
+                    if title and lo <= start <= hi:
+                        for n in hit:
+                            for orig in wanted[n]:
+                                epg.setdefault(orig, []).append(
+                                    [int(start), int(stop), title])
+                elem.clear()
+        print('epg: feed', feed, '-> canais casados', len(epg))
+    for k in epg:
+        seen, uniq = set(), []
+        for p in sorted(epg[k]):
+            key = (p[0], p[2])
+            if key not in seen:
+                seen.add(key); uniq.append(p)
+        epg[k] = uniq[:16]
+    with open('lista/epg.json', 'w', encoding='utf-8') as f:
+        json.dump({'generated': int(now), 'channels': epg}, f,
+                  ensure_ascii=False, separators=(',', ':'))
+    print('epg.json:', len(epg), 'canais com guia de', len(channels))
+except Exception as e:
+    print('epg: falhou (lista segue sem guia):', e)
