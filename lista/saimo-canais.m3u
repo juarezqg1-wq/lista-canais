@@ -73,7 +73,7 @@ https://live.lixe.net/hls/g3/Band%20MG%20HD%20TV/index.m3u8
 https://live.lixe.net/hls/g3/BAND%20NEWS%20UHD%20TV/index.m3u8
 #EXTINF:-1 tvg-logo="https://pixcdn.cfd/stella/img/VyZd7M/logo.webp" group-title="TV Aberta",Band Presidente Prudente
 https://live.lixe.net/hls/g3/Band%20Pres.%20Prudente%20TV/index.m3u8
-#EXTINF:-1 tvg-logo="https://img.faz-o-eli.online/band.png" group-title="TV Aberta" x-fallback="https%3A%2F%2Flive.lixe.net%2Fhls%2Fg3%2FBAND%2520RJ%2520TV%2Findex.m3u8|https%3A%2F%2Fhls.redecanaisby.cv%3A8443%2Flive%2F1798042178%2FNTnENJEoyyu5N1eCPOep7g%2Fband-rj%2Flive.m3u8|https%3A%2F%2Fgrupoa.satlabscloud.com.br%2FBAND_RIO%2Ftracks-v1a1%2Fmono.m3u8%3Ftoken%3DRGnYBgq1dxRk5Eur690t0mpVo01rfWpPLxrMx",Band RJ
+#EXTINF:-1 tvg-logo="https://img.faz-o-eli.online/band.png" group-title="TV Aberta" x-fallback="https%3A%2F%2Flive.lixe.net%2Fhls%2Fg3%2FBAND%2520RJ%2520TV%2Findex.m3u8|https%3A%2F%2Fgrupoa.satlabscloud.com.br%2FBAND_RIO%2Ftracks-v1a1%2Fmono.m3u8%3Ftoken%3DRGnYBgq1dxRk5Eur690t0mpVo01rfWpPLxrMx",Band RJ
 https://live.lixe.net/hls/g1/BAND%20RJ%20TV/index.m3u8
 #EXTINF:-1 tvg-logo="https://pixcdn.cfd/stella/img/Rr5vFH/logo.png" group-title="TV Aberta",Band RN
 https://live.lixe.net/hls/g3/BAND%20NATAL%20HD%20TV/index.m3u8
@@ -235,7 +235,7 @@ https://live.lixe.net/hls/g3/NSC%20TV%20Chapeco%20TV/index.m3u8
 https://live.lixe.net/hls/g3/NSC%20TV%20FLORIANOPOLIS%20HD%20TV/index.m3u8
 #EXTINF:-1 tvg-logo="https://img.faz-o-eli.online/globosp.png" group-title="TV Aberta" x-fallback="https%3A%2F%2Flive.lixe.net%2Fhls%2Fg3%2FTV%2520GLOBO%2520PERNAMBUCO%2520HD%2520TV%2Findex.m3u8|https%3A%2F%2Flive.lixe.net%2Fhls%2Fg3%2FGLOBO%2520RECIFE%2520TV%2Findex.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F162790.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F83567.m3u8",Globo PE
 https://live.lixe.net/hls/g3/GLOBO%20Nordeste%20TV/index.m3u8
-#EXTINF:-1 tvg-logo="http://jaetv.live/uploads/logo_69ff7f8261c482.74110206.png" group-title="TV Aberta" x-fallback="http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F152922.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F147421.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F151324.m3u8",Globo PE Asa Branca
+#EXTINF:-1 tvg-logo="http://jaetv.live/uploads/logo_69ff7f8261c482.74110206.png" group-title="TV Aberta" x-fallback="http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F152922.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F151324.m3u8",Globo PE Asa Branca
 https://live.lixe.net/hls/g3/TV%20Asa%20Branca%20de%20Pernambuco%20TV/index.m3u8
 #EXTINF:-1 tvg-logo="http://jaetv.live/uploads/logo_69ff7f8261c482.74110206.png" group-title="TV Aberta" x-fallback="http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F152927.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F163694.m3u8",Globo Rede Amazônica Rio Branco
 https://live.lixe.net/hls/g3/REDE%20AMAZONICA%20RIO%20BRANCO%20TV/index.m3u8
@@ -243,7 +243,7 @@ https://live.lixe.net/hls/g3/REDE%20AMAZONICA%20RIO%20BRANCO%20TV/index.m3u8
 https://live.lixe.net/hls/g3/Rede%20Amaz%C3%B4nica%20Porto%20Velho%20TV/index.m3u8
 #EXTINF:-1 tvg-logo="https://img.faz-o-eli.online/globorj.png" group-title="TV Aberta" x-fallback="https%3A%2F%2Flive.lixe.net%2Fhls%2Fg5%2FGLOBO%2520RJ%2520HD%2520TV%2Findex.m3u8|https%3A%2F%2Flive.lixe.net%2Fhls%2Fg3%2FGLOBO%2520RJ%2520HD%2520TV%2Findex.m3u8|https%3A%2F%2Flive.lixe.net%2Fhls%2Fg3%2FGLOBO%2520RJ%2520HD%252B%2520TV%2Findex.m3u8|https%3A%2F%2Fgrupoa.satlabscloud.com.br%2FGLOBO_RIO%2Ftracks-v1a1%2Fmono.ts.m3u8%3Ftoken%3DRGnYBgq1dxRk5Eur690t0mpVo01rfWpPLxrMx|https%3A%2F%2Fhls.redecanaisby.cv%3A8443%2Flive%2F1798063539%2FxCJAPAxMHQG6WSWc25HubQ%2Fglobo-rj%2Flive.m3u8|https%3A%2F%2Fnet11.sattvgo.com.br%2FGLOBO_RIO%2Findex.m3u8%3Ftoken%3DRGnYBgq1dxRk5Eur690t0mpVo01rfWpPLxrMx|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F83568.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F83459.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F83502.m3u8",Globo RJ
 https://live.lixe.net/hls/g3/GLOBO%20RJ%20UHD%20TV/index.m3u8
-#EXTINF:-1 tvg-logo="http://jaetv.live/uploads/logo_69ff7f8261c482.74110206.png" group-title="TV Aberta" x-fallback="https%3A%2F%2Flive.lixe.net%2Fhls%2Fg3%2FGLOBO%2520PR%2520HD%2520TV%2Findex.m3u8|https%3A%2F%2Flive.lixe.net%2Fhls%2Fg3%2FRPC%2520Curitiba%2520HD%252B%2520TV%2Findex.m3u8|https%3A%2F%2Flive.lixe.net%2Fhls%2Fg3%2FRPC%2520Curitiba%2520UHD%2520TV%2Findex.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F154280.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F83493.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F147387.m3u8",Globo RPC Curitiba
+#EXTINF:-1 tvg-logo="http://jaetv.live/uploads/logo_69ff7f8261c482.74110206.png" group-title="TV Aberta" x-fallback="https%3A%2F%2Flive.lixe.net%2Fhls%2Fg3%2FGLOBO%2520PR%2520HD%2520TV%2Findex.m3u8|https%3A%2F%2Flive.lixe.net%2Fhls%2Fg3%2FRPC%2520Curitiba%2520HD%252B%2520TV%2Findex.m3u8|https%3A%2F%2Flive.lixe.net%2Fhls%2Fg3%2FRPC%2520Curitiba%2520UHD%2520TV%2Findex.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F83493.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F147387.m3u8",Globo RPC Curitiba
 https://live.lixe.net/hls/g3/RPC%20Curitiba%20HD%20TV/index.m3u8
 #EXTINF:-1 tvg-logo="https://moobitv.com.br/uploads/a8451d7838534dd7bd912cdb8c921f6c.webp" group-title="TV Aberta" x-fallback="http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F86704.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F86705.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F147418.m3u8",Globo RPC Foz do Iguaçu
 https://live.lixe.net/hls/g3/RPC%20Foz%20do%20Igua%C3%A7u%20TV/index.m3u8
@@ -275,7 +275,7 @@ https://live.lixe.net/hls/g3/TV%20TEM%20BAURU%20TV/index.m3u8
 https://live.lixe.net/hls/g3/Globo%20Sorocaba%20TV/index.m3u8
 #EXTINF:-1 tvg-logo="http://jaetv.live/uploads/logo_69ff7f8261c482.74110206.png" group-title="TV Aberta" x-fallback="http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F150151.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F150150.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F83655.m3u8",Globo TV Tribuna Santos
 https://live.lixe.net/hls/g3/Globo%20TV%20TRIBUNA%20SANTOS%20TV/index.m3u8
-#EXTINF:-1 tvg-logo="http://jaetv.live/uploads/logo_69ff7f8261c482.74110206.png" group-title="TV Aberta" x-fallback="http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F140740.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F83656.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F140741.m3u8",Globo TV Vanguarda S.J. dos Campos
+#EXTINF:-1 tvg-logo="http://jaetv.live/uploads/logo_69ff7f8261c482.74110206.png" group-title="TV Aberta" x-fallback="http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F83656.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F140741.m3u8",Globo TV Vanguarda S.J. dos Campos
 https://live.lixe.net/hls/g3/TV%20VANGUARDA%20TV/index.m3u8
 #EXTINF:-1 tvg-logo="https://img.faz-o-eli.online/globonews.png" group-title="Notícias" x-fallback="https%3A%2F%2Flive.lixe.net%2Fhls%2Fg6%2FGLOBO%2520News%2520UHD%2520TV%2Findex.m3u8|https%3A%2F%2Flive.lixe.net%2Fhls%2Fg3%2FGLOBO%2520News%2520UHD%2520TV%2Findex.m3u8|https%3A%2F%2Flive.lixe.net%2Fhls%2Fg3%2FGLOBO%2520NEWS%2520HD%252B%2520TV%2Findex.m3u8|https%3A%2F%2Flive.lixe.net%2Fhls%2Fg3%2FGLOBO%2520NEWS%2520HD%2520TV%2Findex.m3u8",GloboNews
 https://otte.live.fly.ww.aiv-cdn.net/gru-nitro/live/clients/dash/enc/dsfrp5mjrb/out/v1/9fa07e663bc94e9f93c53726a558478a/cenc.mpd
@@ -701,7 +701,7 @@ http://offthesun.net:80/live/Q95xJg/7gkKXe/162723.m3u8
 http://offthesun.net:80/live/Q95xJg/7gkKXe/83330.m3u8
 #EXTINF:-1 tvg-logo="https://moobitv.com.br/uploads/a8451d7838534dd7bd912cdb8c921f6c.webp" group-title="TV Aberta",Globo RPC Londrina
 http://offthesun.net:80/live/Q95xJg/7gkKXe/318230.m3u8
-#EXTINF:-1 tvg-logo="https://moobitv.com.br/uploads/a8451d7838534dd7bd912cdb8c921f6c.webp" group-title="TV Aberta" x-fallback="http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F147419.m3u8|http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F162703.m3u8",Globo RPC Maringa
+#EXTINF:-1 tvg-logo="https://moobitv.com.br/uploads/a8451d7838534dd7bd912cdb8c921f6c.webp" group-title="TV Aberta" x-fallback="http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F162703.m3u8",Globo RPC Maringa
 http://offthesun.net:80/live/Q95xJg/7gkKXe/162704.m3u8
 #EXTINF:-1 tvg-logo="https://moobitv.com.br/uploads/a8451d7838534dd7bd912cdb8c921f6c.webp" group-title="TV Aberta" x-fallback="http%3A%2F%2Foffthesun.net%3A80%2Flive%2FQ95xJg%2F7gkKXe%2F162721.m3u8",Globo RPC TV Paranavai
 http://offthesun.net:80/live/Q95xJg/7gkKXe/162722.m3u8
