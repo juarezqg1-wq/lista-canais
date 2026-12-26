@@ -1,8 +1,8 @@
 {
-  "apkHash": "bfe19580ee37a43346aa9a542cef9e5140989bfb6ac1d627967cdda60b6c8af5",
-  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.1/JuarezTV-1.9.1.apk",
-  "ipkHash": "a7ac64e4a02a164b539141381cec30dcfa139683963c962d4bc25722215cead6",
-  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.1/com.juarez.tv_1.9.1_all.ipk",
-  "notes": "Novelinhas de frutas (canais oficiais no YouTube, fileira no perfil da Bruna, bloqueado no modo infantil), destaque grande arrastável pro lado, sem botão de voz e auditoria de falhas da 1.9.0.",
-  "version": "1.9.1"
+  "apkHash": "20936311e45dbc3f7b33367fe69d4952569c2e129dce214330f6aabc44b543af",
+  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.2/JuarezTV-1.9.2.apk",
+  "ipkHash": "bf3bdb4343f2fa0d634d38419149a678228c7c292b4a52b9785e9eec6b506305",
+  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.2/com.juarez.tv_1.9.2_all.ipk",
+  "notes": "Correção do Erro 153 das Novelinhas de frutas: Android toca em tela nativa com identificação válida pro YouTube, TV usa página-ponte no endereço da lista, e se recusar mostra reserva elegante com Abrir no YouTube.",
+  "version": "1.9.2"
 }
