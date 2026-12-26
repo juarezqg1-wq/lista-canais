@@ -26,8 +26,7 @@ jobs:
       - name: Validar lista antes de publicar (EPG não bloqueia a lista)
         run: |
           test "$(grep -c '^#EXTINF' lista/saimo-canais.m3u)" -ge 300
-          if [ -f lista/epg.json ]; then
-            python3 -m json.tool lista/epg.json > /dev/null
+          if [ -f lista/epg.json ] && python3 -m json.tool lista/epg.json > /dev/null 2>&1; then
             python3 - <<'PY'
           import json, time
           d = json.load(open('lista/epg.json'))
@@ -36,12 +35,13 @@ jobs:
               print('::warning::epg.json tem %.0fh de idade (>24h)' % age_h)
           PY
           else
-            echo "::warning::epg.json ausente; publicando só a lista"
+            echo "::warning::epg.json ausente/inválido; restaurando o publicado (lista não bloqueia)"
+            git checkout -- lista/epg.json 2>/dev/null || rm -f lista/epg.json
           fi
           # novelinhas.json (frutas): valida e avisa, NUNCA bloqueia
           # a lista/EPG — sem ele o app usa a semente embutida
           if [ -f lista/novelinhas.json ]; then
-            python3 - <<'PY' || echo "::warning::novelinhas.json inválido; app usa a semente embutida"
+            python3 - <<'PY' || { echo "::warning::novelinhas.json inválido; restaurando o publicado"; git checkout -- lista/novelinhas.json 2>/dev/null || rm -f lista/novelinhas.json; }
           import json, re, time
           d = json.load(open('lista/novelinhas.json'))
           items = d.get('items', [])
@@ -62,7 +62,8 @@ jobs:
                 len(series), 'séries (episódios em ordem)')
           PY
           else
-            echo "::warning::novelinhas.json ausente; app usa a semente embutida"
+            echo "::warning::novelinhas.json ausente; restaurando o publicado"
+            git checkout -- lista/novelinhas.json 2>/dev/null || true
           fi
       - name: Validar versao.json (avisa, não bloqueia a lista)
         run: |
@@ -99,7 +100,11 @@ jobs:
           git add lista/epg.json 2>/dev/null || true
           git add lista/novelinhas.json 2>/dev/null || true
           git diff --cached --quiet || git commit -m "Atualiza lista de canais, guia (EPG) e novelinhas"
-          git push "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:${GITHUB_REF_NAME}
+          if ! git push "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:${GITHUB_REF_NAME}; then
+            # alguém publicou no meio (release/versao.json): rebase e 1 retry
+            git pull --rebase "https://github.com/${GITHUB_REPOSITORY}.git" ${GITHUB_REF_NAME}
+            git push "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:${GITHUB_REF_NAME}
+          fi
 
       - name: Avisar falha (issue automática)
         if: failure()
