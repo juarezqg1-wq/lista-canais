@@ -1,8 +1,8 @@
 {
-  "apkHash": "b81a164866221946ad0cc9d9a6405c6ba3fca7b468e4b0735526ed0fcb5d925f",
-  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.4/JuarezTV-1.9.4.apk",
-  "ipkHash": "edda5070493fff7417788d709b1098320248f553bc2651f1b4c897ad49340c2e",
-  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.4/com.juarez.tv_1.9.4_all.ipk",
-  "notes": "Detalhe do filme com outras sugestões pra assistir embaixo (parecidos por gênero, categoria ou ano, fileira arrastável) e continuar série com opção de escolher outro episódio sem perder o continuar direto.",
-  "version": "1.9.4"
+  "apkHash": "6f724d0b2212ee1fb3ecf961d4caa472bf01cf5f61f91f6cabe0966bd94196bd",
+  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.5/JuarezTV-1.9.5.apk",
+  "ipkHash": "f66072e1cf626f21fc6c8094af20f368b8e5901d164521eefa763d1e1c48b38e",
+  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.5/com.juarez.tv_1.9.5_all.ipk",
+  "notes": "Continuar série corrigido (nunca T?E?, episódios voltam mesmo com id de outra base), canais e catálogo abrem do cache e atualizam em segundo plano, vigia de travamento de 9 segundos trocando de fonte/base e diagnóstico rápido por atalho (tecla colorida, 0 três vezes ou D).",
+  "version": "1.9.5"
 }
