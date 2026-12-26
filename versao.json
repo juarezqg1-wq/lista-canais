@@ -1,8 +1,8 @@
 {
-  "version": "1.8.2",
-  "notes": "Auditoria completa: segurança do sync/QR, modo infantil reforçado, busca com gratuitos, atualização com hash obrigatório e correções de foco/estabilidade nos três aparelhos.",
-  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.2/JuarezTV-1.8.2.apk",
-  "apkHash": "1363bf210f8a3fb37c74476dcc44506e3d2be6b712b653b520e1332f4ed8ba7c",
-  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.2/com.juarez.tv_1.8.2_all.ipk",
-  "ipkHash": "ee412b269f8be7790f3f29342e109a57bf9556ea291dc987c65fae01857126c2"
+  "version": "1.8.3",
+  "notes": "Inicial sem botões grandes de perfil (perfil só no canto superior direito), ícone novo do casal no sofá e atualização no celular com vigia e motivo do erro na tela.",
+  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.3/JuarezTV-1.8.3.apk",
+  "apkHash": "23dedf3ef5405cbf3adbad751b8dc109fd6603d076987097e1e2dd6a8ff610d9",
+  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.3/com.juarez.tv_1.8.3_all.ipk",
+  "ipkHash": "5156347c339d6a44ae106cb7057db981b6db4de31f99da3a266d5f1cf487d8e5"
 }
