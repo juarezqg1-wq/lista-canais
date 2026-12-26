@@ -27,13 +27,25 @@
 <script>
 (function () {
   'use strict';
+  /* origem do app (preview https) vem em ?o=; na TV (file://)
+     não há origem web e a ponte responde pra qualquer pai —
+     só kind/info/videoId, nada sensível */
+  var om = /[?&]o=([^&]+)/.exec(location.search || '');
+  var parentOrigin = '*';
+  try {
+    var decoded = om ? decodeURIComponent(om[1]) : '';
+    if (/^https?:\/\/[^\s/]+$/.test(decoded)) parentOrigin = decoded;
+  } catch (e) {}
+  var videoId = '';
   function post(kind, info) {
     try {
       window.parent.postMessage(
-        JSON.stringify({ jtvNovelinha: kind, info: info || 0 }), '*');
+        JSON.stringify({ jtvNovelinha: kind, info: info || 0,
+                         videoId: videoId }), parentOrigin);
     } catch (e) {}
   }
   var m = /[?&]v=([A-Za-z0-9_-]{11})(?:&|$)/.exec(location.search || '');
+  if (m) videoId = m[1];
   if (!m) {
     document.getElementById('erro').style.display = 'block';
     post('error', 0);
@@ -49,19 +61,25 @@
   frame.src = 'https://www.youtube-nocookie.com/embed/' + m[1] +
     '?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1' +
     '&origin=' + encodeURIComponent(location.origin);
-  frame.onload = function () {
-    /* pede os eventos (pronto/estado/erro) do IFrame API */
+  var listeningTries = 0;
+  var listeningTimer = setInterval(function () {
+    /* handshake repetido até o player responder (um único
+       listening se perdia se o iframe ainda não ouvia) */
+    listeningTries++;
     try {
       frame.contentWindow.postMessage(
         '{"event":"listening","id":"jtv-nov","channel":"widget"}',
         'https://www.youtube-nocookie.com');
     } catch (e) {}
-  };
+    if (listeningTries >= 20) clearInterval(listeningTimer);
+  }, 500);
   document.body.appendChild(frame);
   post('page', 0);
   window.addEventListener('message', function (ev) {
+    if (ev.source !== frame.contentWindow) return;
     if (!/^https:\/\/(www\.)?youtube(-nocookie)?\.com$/
         .test(ev.origin || '')) return;
+    clearInterval(listeningTimer);
     var data = ev.data;
     if (typeof data === 'string') {
       try { data = JSON.parse(data); } catch (e) { return; }
