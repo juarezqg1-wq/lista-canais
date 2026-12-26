@@ -1,8 +1,8 @@
 {
-  "apkHash": "39e2fa3d4f3913ac463ec7a2da44995eb694787257514e44a7ee3c88f7e428d9",
-  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.10/JuarezTV-1.8.10.apk",
-  "ipkHash": "85a13781f72d7382802e1bbbe73918df8646159f470d8a0af8ef66c3312f69f3",
-  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.10/com.juarez.tv_1.8.10_all.ipk",
-  "notes": "Se a base recusar o vídeo (403), procura o mesmo filme/episódio em outra base e toca de lá; causa real do erro na tela.",
-  "version": "1.8.10"
+  "apkHash": "06acb3e4cd16eb91a4eb800efb727c5dc3a5180169f5a7f3c188862a1e877b0f",
+  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.0/JuarezTV-1.9.0.apk",
+  "ipkHash": "f7edb9a9fce28b08b43f00f2631dbb64f9899cb97d3238a74231226ca03891a9",
+  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.0/com.juarez.tv_1.9.0_all.ipk",
+  "notes": "Layout novo com destaque e Quem está assistindo?, Minha lista, pular abertura, qualidade automática, legenda por perfil, episódio novo, baixar temporada; sem pesquisa por voz.",
+  "version": "1.9.0"
 }
