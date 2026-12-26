@@ -3,8 +3,14 @@ on:
   schedule:
     - cron: '0 */6 * * *'  # lista + guia (EPG) a cada 6h
   workflow_dispatch:
+# contents:write é o mínimo pra publicar lista/guia neste repo.
+# Residual conhecido (auditoria 1.8.2): actions/checkout por tag
+# (v4), não por SHA — pinar exige conferir o SHA oficial da release;
+# e o histórico do repo cresce a cada publicação (m3u+epg 6/6h) —
+# migrar pra branch órfã/asset de release é decisão futura.
 permissions:
   contents: write
+  issues: write
 concurrency:
   group: atualizar-lista
   cancel-in-progress: false
@@ -17,15 +23,83 @@ jobs:
         with:
           persist-credentials: false
       - run: python3 lista/converter.py
-      - name: Validar lista e guia antes de publicar
+      - name: Validar lista antes de publicar (EPG não bloqueia a lista)
         run: |
-          test "$(grep -c '^#EXTINF' lista/saimo-canais.m3u)" -ge 100
-          python3 -m json.tool lista/epg.json > /dev/null
+          test "$(grep -c '^#EXTINF' lista/saimo-canais.m3u)" -ge 300
+          if [ -f lista/epg.json ]; then
+            python3 -m json.tool lista/epg.json > /dev/null
+            python3 - <<'PY'
+          import json, time
+          d = json.load(open('lista/epg.json'))
+          age_h = (time.time() - d.get('generated', 0)) / 3600
+          if age_h > 24:
+              print('::warning::epg.json tem %.0fh de idade (>24h)' % age_h)
+          PY
+          else
+            echo "::warning::epg.json ausente; publicando só a lista"
+          fi
+          # novelinhas.json (frutas): valida e avisa, NUNCA bloqueia
+          # a lista/EPG — sem ele o app usa a semente embutida
+          if [ -f lista/novelinhas.json ]; then
+            python3 - <<'PY' || echo "::warning::novelinhas.json inválido; app usa a semente embutida"
+          import json, re, time
+          d = json.load(open('lista/novelinhas.json'))
+          items = d.get('items', [])
+          assert isinstance(items, list) and items, 'sem itens'
+          for it in items:
+              assert re.match(r'^[A-Za-z0-9_-]{11}$', it.get('videoId', ''))
+              assert it.get('title') and it.get('channel')
+          age_h = (time.time() - d.get('generated', 0)) / 3600
+          if age_h > 48:
+              print('::warning::novelinhas.json tem %.0fh de idade (>48h)' % age_h)
+          print('novelinhas.json ok:', len(items), 'vídeos')
+          PY
+          else
+            echo "::warning::novelinhas.json ausente; app usa a semente embutida"
+          fi
+      - name: Validar versao.json (avisa, não bloqueia a lista)
+        run: |
+          python3 - <<'PY'
+          import json, re, sys
+          try:
+              v = json.load(open('versao.json'))
+              ok = bool(re.match(r'^\d+\.\d+\.\d+$', v.get('version', '')))
+              for url_key, hash_key, ext in (
+                      ('apkUrl', 'apkHash', 'apk'),
+                      ('ipkUrl', 'ipkHash', 'ipk')):
+                  url = v.get(url_key, '')
+                  ok = ok and bool(re.match(
+                      r'^https://github\.com/juarezqg1-wq/lista-canais/'
+                      r'releases/download/v' + re.escape(v.get('version', '')) +
+                      r'/[^/?#]+\.' + ext + r'$',
+                      url))
+                  ok = ok and bool(re.match(r'^[0-9a-f]{64}$',
+                                            v.get(hash_key, '')))
+              if not ok:
+                  print('::warning::versao.json fora do formato esperado '
+                        '(versão/URLs/hashes) — atualização do app pode falhar')
+          except Exception as e:
+              print('::warning::versao.json ilegível:', e)
+          PY
       - env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add lista/saimo-canais.m3u lista/epg.json lista/relatorio-celular.txt
-          git diff --cached --quiet || git commit -m "Atualiza lista de canais e guia (EPG)"
-          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:${GITHUB_REF_NAME}
+          # token via credential helper (ambiente), nunca no argv/URL
+          git config credential.helper '!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f'
+          git add lista/saimo-canais.m3u lista/relatorio-celular.txt
+          git add lista/epg.json 2>/dev/null || true
+          git add lista/novelinhas.json 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "Atualiza lista de canais, guia (EPG) e novelinhas"
+          git push "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:${GITHUB_REF_NAME}
+
+      - name: Avisar falha (issue automática)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue list --search "Atualização da lista falhou in:title" --state open --json number --jq length > /tmp/n.txt || echo 0 > /tmp/n.txt
+          if [ "$(cat /tmp/n.txt)" = "0" ]; then
+            gh issue create --title "Atualização da lista falhou" --body "O workflow de atualização da lista/EPG falhou. Veja a aba Actions deste repositório. A lista anterior continua publicada."
+          fi
