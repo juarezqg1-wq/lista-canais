@@ -1,8 +1,1 @@
-{
-  "apkHash": "80aa92064e1244db38dbb428d8cb72730d561e4cec1f6860645a4b7cbba9405c",
-  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.7/JuarezTV-1.9.7.apk",
-  "ipkHash": "9ab9085dc85a187599a2203681bfb34f1a71cd3f1e8f827216b0b97fe15b9dfe",
-  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.7/com.juarez.tv_1.9.7_all.ipk",
-  "notes": "Abertura de filme/série com paciência (moov grande antes da primeira imagem), retry com espera em servidor ocupado (429/5xx), procura em outra base usando catálogo em cache e bases distinguidas por credencial (caso Ray Gunn).",
-  "version": "1.9.7"
-}
+{"apkHash":"e41076df06da128828db873cac39d2535c927c4b36c47e301debb58f3e245e9d","apkUrl":"https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.8/JuarezTV-1.9.8.apk","ipkHash":"510a14af58472c6384b7ba54be8f644dfbf7f1edf53c85731d137d2e277ea6c4","ipkUrl":"https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.8/com.juarez.tv_1.9.8_all.ipk","notes":"Auditoria completa: sync sem vazar segredo e transacional, voltar cancela procura, cache por credencial, modo infantil pela classificação, Android não toca em background, download de temporada retoma em servidor ocupado e IPK mais leve pra TV.","version":"1.9.8"}
