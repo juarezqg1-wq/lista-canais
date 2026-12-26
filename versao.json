@@ -1,8 +1,8 @@
 {
-  "apkHash": "06acb3e4cd16eb91a4eb800efb727c5dc3a5180169f5a7f3c188862a1e877b0f",
-  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.0/JuarezTV-1.9.0.apk",
-  "ipkHash": "f7edb9a9fce28b08b43f00f2631dbb64f9899cb97d3238a74231226ca03891a9",
-  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.0/com.juarez.tv_1.9.0_all.ipk",
-  "notes": "Layout novo com destaque e Quem está assistindo?, Minha lista, pular abertura, qualidade automática, legenda por perfil, episódio novo, baixar temporada; sem pesquisa por voz.",
-  "version": "1.9.0"
+  "apkHash": "bfe19580ee37a43346aa9a542cef9e5140989bfb6ac1d627967cdda60b6c8af5",
+  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.1/JuarezTV-1.9.1.apk",
+  "ipkHash": "a7ac64e4a02a164b539141381cec30dcfa139683963c962d4bc25722215cead6",
+  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.1/com.juarez.tv_1.9.1_all.ipk",
+  "notes": "Novelinhas de frutas (canais oficiais no YouTube, fileira no perfil da Bruna, bloqueado no modo infantil), destaque grande arrastável pro lado, sem botão de voz e auditoria de falhas da 1.9.0.",
+  "version": "1.9.1"
 }
