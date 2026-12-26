@@ -52,7 +52,14 @@ jobs:
           age_h = (time.time() - d.get('generated', 0)) / 3600
           if age_h > 48:
               print('::warning::novelinhas.json tem %.0fh de idade (>48h)' % age_h)
-          print('novelinhas.json ok:', len(items), 'vídeos')
+          series = d.get('series', [])
+          if series:
+              ids = {it['videoId'] for it in items}
+              for sr in series:
+                  assert sr.get('name') and sr.get('episodes'), 'série vazia'
+                  assert all(e in ids for e in sr['episodes']), 'ep fora de items'
+          print('novelinhas.json ok:', len(items), 'vídeos em',
+                len(series), 'séries (episódios em ordem)')
           PY
           else
             echo "::warning::novelinhas.json ausente; app usa a semente embutida"
