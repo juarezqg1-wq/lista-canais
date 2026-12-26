@@ -1,5 +1,5 @@
 Relatório celular (gerado pelo conversor)
-392 canais, 972 fontes
+392 canais, 963 fontes
 Reservas extras H.264 aplicadas: Discovery Channel, RAI Italia
 Canais só-http (57) — no celular bloqueados (mixed content), na TV tocam:
 - Globo PB
