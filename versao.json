@@ -1,8 +1,8 @@
 {
-  "apkHash": "10994d0b1210498b89557c34c2cfee9ff1751839d1eff85a63e88c046bc6f2ed",
-  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.6/JuarezTV-1.9.6.apk",
-  "ipkHash": "1fbab127cf6e88c8ffa8267828c7fccce334b5b91f9b8a00f6a92ec5633af18c",
-  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.6/com.juarez.tv_1.9.6_all.ipk",
-  "notes": "Failover de base com prazo de 45 s e progresso na tela, bases testadas em paralelo, variantes do mesmo filme (comum/[L]/4K) como fontes reserva, recusa transitória não pune a base por 24 h e desfecho honesto quando nenhuma base toca (caso Ray Gunn).",
-  "version": "1.9.6"
+  "apkHash": "80aa92064e1244db38dbb428d8cb72730d561e4cec1f6860645a4b7cbba9405c",
+  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.7/JuarezTV-1.9.7.apk",
+  "ipkHash": "9ab9085dc85a187599a2203681bfb34f1a71cd3f1e8f827216b0b97fe15b9dfe",
+  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.7/com.juarez.tv_1.9.7_all.ipk",
+  "notes": "Abertura de filme/série com paciência (moov grande antes da primeira imagem), retry com espera em servidor ocupado (429/5xx), procura em outra base usando catálogo em cache e bases distinguidas por credencial (caso Ray Gunn).",
+  "version": "1.9.7"
 }
