@@ -595,6 +595,144 @@ def merge_novelinhas(per_channel):
     out.sort(key=lambda it: -(it['published'] or 0))
     return out[:NOVELINHA_MAX]
 
+
+# ---- Novelinhas como séries (1.9.3): agrupar e ordenar ----
+# O RSS vem do mais novo pro mais velho e mistura séries/canais:
+# a Bruna via Ep. 10 antes do Ep. 1. Aqui cada vídeo ganha
+# série/temporada/episódio extraídos do título e o JSON sai com
+# "series" já agrupado e episódios em ordem crescente. "items"
+# continua (formato antigo, app velho segue lendo) com os mesmos
+# campos a mais. O app também sabe agrupar sozinho se receber o
+# formato antigo (cache/semente), com a mesma regra.
+_NOV_EP_RE = re.compile(
+    r'(?:epis[oó]dios?|ep\.?|parte|cap[ií]tulos?|cap\.?|#)\s*0*(\d{1,4})(?!\d)',
+    re.I)
+_NOV_RANGE_RE = re.compile(
+    r'epis[oó]dios?\s*0*(\d{1,4})\s*(?:ao|a|-)\s*0*(\d{1,4})\b', re.I)
+_NOV_SEASON_RE = re.compile(r'temporada\s*0*(\d{1,2})\b', re.I)
+
+def _nov_clean(text):
+    t = re.sub(r'#\S+', ' ', text or '')
+    t = _NOV_SEASON_RE.sub(' ', t)
+    t = re.sub(r'\s+', ' ', t).strip(' \t|—–-·:,.')
+    return t.strip()
+
+def _nov_series_id(channel, series):
+    return (norm_name(channel).replace(' ', '-') + '|' +
+            norm_name(series).replace(' ', '-'))
+
+def novelinha_parse(title, channel):
+    raw = re.sub(r'\s+', ' ', title or '').strip()
+    t = re.sub(r'#\S+', ' ', raw)
+    t = re.sub(r'\s+', ' ', t).strip()
+    season_m = _NOV_SEASON_RE.search(t)
+    season = int(season_m.group(1)) if season_m else 1
+    range_m = _NOV_RANGE_RE.search(t)
+    ep_m = _NOV_EP_RE.search(t)
+    episode = int(range_m.group(1)) if range_m else \
+        (int(ep_m.group(1)) if ep_m else 0)
+    episode_end = int(range_m.group(2)) if range_m else 0
+    complete = bool(re.search(r'hist[oó]ria completa', t, re.I))
+    series, ep_title, kind = '', '', 'episode'
+    if complete and not range_m:
+        # história fechada num vídeo só: junta todas do canal
+        series, kind = 'Histórias completas', 'complete'
+        ep_title = _nov_clean(re.split(
+            r'\s*[-—–]\s*novela das frutas|\s*\|', t, flags=re.I)[0])
+    elif '|' in t:
+        left, right = [x.strip() for x in t.split('|', 1)]
+        if re.match(r'especial\s*:', left, re.I):
+            series = _nov_clean(re.sub(r'^especial\s*:\s*', '', left,
+                                       flags=re.I))
+            ep_title = _nov_clean(_NOV_RANGE_RE.sub(' ', right))
+            kind = 'compilation' if range_m else 'extra'
+        elif _NOV_EP_RE.search(right) and \
+                len(_nov_clean(_NOV_EP_RE.sub(' ', right))) >= 3:
+            # "Título do ep | Vila das Frutas — Ep. 10"
+            series = _nov_clean(_NOV_EP_RE.sub(' ', right))
+            ep_title = _nov_clean(left)
+        elif _NOV_EP_RE.search(left) and _nov_clean(right):
+            # "Parte 03 | amor bandido"
+            series = _nov_clean(right)
+    if not series:
+        m = re.match(r'(?:parte|epis[oó]dio|ep\.?|cap[ií]tulo|cap\.?)'
+                     r'\s*0*\d{1,4}\s*[-—–:]\s*(.+)$', t, re.I)
+        if m:
+            # "Parte 11 - A flor que ficou pobre"
+            series = _nov_clean(m.group(1))
+    if not series:
+        m = re.match(r'^(.+?)\s*[—–-]\s*(.+?)\s*[·|]\s*'
+                     r'(?:epis[oó]dios?|ep\.?)\s*0*\d{1,4}', t, re.I)
+        if m:
+            # "Título — As Aventuras da Boquenilce · Episódio 100"
+            ep_title, series = _nov_clean(m.group(1)), _nov_clean(m.group(2))
+    if not series and episode:
+        base = _nov_clean(_NOV_RANGE_RE.sub(
+            ' ', _NOV_EP_RE.sub(' ', t)))
+        base = _nov_clean(re.sub(r'hist[oó]ria completa', ' ', base,
+                                 flags=re.I))
+        # "Vila das Frutas Ep. 9 - A traicao": série antes do ep
+        head = _nov_clean(re.split(
+            r'(?:epis[oó]dios?|ep\.?|parte|cap[ií]tulo|cap\.?)\s*0*\d',
+            t, flags=re.I)[0])
+        series = head if len(head) >= 3 else base
+        if not ep_title and ' - ' in t and head:
+            tail = _nov_clean(t.rsplit(' - ', 1)[-1])
+            if tail and norm_name(tail) != norm_name(series):
+                ep_title = tail
+    if not series:
+        if re.search(r'grava[çc][ãa]o', t, re.I):
+            series, kind = 'Bastidores e gravações', 'extra'
+        elif '—' in t or ' - ' in t:
+            parts = re.split(r'\s*[—–-]\s*', t, maxsplit=1)
+            if len(parts) == 2 and 3 <= len(_nov_clean(parts[0])) <= 40:
+                series, ep_title, kind = \
+                    _nov_clean(parts[0]), _nov_clean(parts[1]), 'extra'
+        if not series:
+            series, kind = 'Outros vídeos', 'extra'
+            ep_title = _nov_clean(t)
+    if not ep_title:
+        ep_title = ('Episódios %d a %d' % (episode, episode_end)
+                    if episode_end else
+                    'Episódio %d' % episode if episode else _nov_clean(t))
+    return {'series': series[:80],
+            'seriesId': _nov_series_id(channel, series),
+            'season': season, 'episode': episode,
+            'episodeEnd': episode_end,
+            'episodeTitle': ep_title[:160], 'kind': kind}
+
+def group_novelinhas(items):
+    # anota cada item e devolve (items, series) com episódios em
+    # ordem crescente (temporada, episódio, publicação)
+    annotated, by_id, order = [], {}, []
+    for it in items:
+        a = dict(it)
+        a.update(novelinha_parse(it['title'], it['channel']))
+        annotated.append(a)
+        sid = a['seriesId']
+        if sid not in by_id:
+            by_id[sid] = {'id': sid, 'name': a['series'],
+                          'channel': a['channel'],
+                          'channelId': a['channelId'],
+                          'thumb': a['thumb'], 'latest': 0,
+                          '_eps': []}
+            order.append(sid)
+        by_id[sid]['_eps'].append(a)
+        by_id[sid]['latest'] = max(by_id[sid]['latest'],
+                                   a['published'] or 0)
+    series = []
+    for sid in order:
+        s = by_id[sid]
+        s['_eps'].sort(key=lambda e: (
+            e['season'], e['episode'] or 9999, e['published'] or 0))
+        s['thumb'] = s['_eps'][0]['thumb']
+        s['episodes'] = [e['videoId'] for e in s['_eps']]
+        s['count'] = len(s['episodes'])
+        del s['_eps']
+        series.append(s)
+    series.sort(key=lambda s: -(s['latest'] or 0))
+    return annotated, series
+
 try:
     if os.environ.get('JTV_SKIP_NOVELINHAS'):
         raise RuntimeError('pulado (JTV_SKIP_NOVELINHAS)')
@@ -636,10 +774,12 @@ try:
                   'de idade (>48h)'
                   % ((time.time() - prev_nov_generated) / 3600))
     else:
+        nov_items, nov_series = group_novelinhas(novelinhas)
         write_atomic(out_path('novelinhas.json'), json.dumps(
-            {'generated': int(time.time()), 'items': novelinhas},
+            {'generated': int(time.time()), 'items': nov_items,
+             'series': nov_series},
             ensure_ascii=False, separators=(',', ':')))
-        print('novelinhas.json:', len(novelinhas), 'vídeos de',
-              ok_channels, 'canais')
+        print('novelinhas.json:', len(novelinhas), 'vídeos em',
+              len(nov_series), 'séries de', ok_channels, 'canais')
 except Exception as e:
     print('::warning::novelinhas: falhou (lista/EPG seguem):', e)
