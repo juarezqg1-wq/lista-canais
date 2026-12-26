@@ -72,6 +72,10 @@ for line in txt.splitlines():
             cur = {'name': v, 'logo': '', 'cat': '', 'fontes': []}
             by_norm[norm] = cur
             channels.append(cur)
+        # categoria chega depois do nome: se o homônimo já tem
+        # categoria diferente, é canal distinto com mesmo nome —
+        # desanexa pra fonte não fundir no canal errado (a trava
+        # de sobreposição acusa se isso virar massa)
     elif cur is not None:
         if k == 'logo':
             # logo só http/https (javascript:/data: fora)
@@ -138,8 +142,9 @@ EXTRA_BY_NORM = {norm_name(k): _extra_urls(v)
 
 
 def attr(v):
-    # atributo EXTINF entre aspas: aspas/quebra de linha quebram a linha
-    return re.sub(r'["\r\n]+', '', v or '').strip()
+    # atributo EXTINF entre aspas: aspas/quebra/vírgula quebram a
+    # linha (a vírgula separa atributos do nome no #EXTINF)
+    return re.sub(r'["\r\n,]+', ' ', v or '').strip()
 
 
 def prev_count(path, pattern):
@@ -179,7 +184,7 @@ for c in channels:
     fb = ''
     if len(fontes) > 1:
         fb = ' x-fallback="%s"' % '|'.join(quote(f, safe='') for f in fontes[1:])
-    nome = re.sub(r'["\r\n]+', ' ', c['name']).strip()
+    nome = re.sub(r'["\r\n]+', ' ', c['name']).replace(',', ' -').strip()
     out.append('#EXTINF:-1%s%s%s,%s' % (logo, grp, fb, nome))
     out.append(fontes[0])
     n_canais += 1
@@ -210,6 +215,31 @@ https_ratio = _ratio(lambda c: any(f.startswith('https://')
                                    for f in c['fontes']))
 reserve_ratio = _ratio(lambda c: len([f for f in c['fontes']
                                       if playable(f)]) > 1)
+logo_ratio = _ratio(lambda c: bool(c['logo']))
+cat_ratio = _ratio(lambda c: bool(c['cat']))
+# hosts das fontes: lista trocada por outra (mesmos nomes, fontes
+# de outro lugar) não passa só pela sobreposição de nomes
+def _hosts(fontes):
+    out = set()
+    for f in fontes:
+        m = re.match(r'https?://([^/]+)', f or '')
+        if m:
+            out.add(m.group(1).lower())
+    return out
+prev_hosts = set()
+try:
+    with open(out_path('saimo-canais.m3u'), encoding='utf-8') as _f:
+        for _line in _f:
+            _line = _line.strip()
+            if _line.startswith('http'):
+                prev_hosts |= _hosts([_line])
+except Exception:
+    pass
+new_hosts = set()
+for c in _stats_ch:
+    new_hosts |= _hosts(c['fontes'])
+host_overlap = (len(prev_hosts & new_hosts) / len(prev_hosts)
+                ) if prev_hosts else 1
 # Piso ANCORADO (auditoria 1.8.2): a trava só-relativa deixava a
 # lista encolher em degraus (392->200->101) e trocar 49% dos nomes
 # por rodada. Pisos da lista saudável conhecida (392 canais, 93%
@@ -238,6 +268,16 @@ if not allow_shrink:
     if reserve_ratio < 0.25:
         problems.append('só %.0f%% dos canais com fonte reserva'
                         % (reserve_ratio * 100))
+    if logo_ratio < 0.50:
+        problems.append('só %.0f%% dos canais com logo'
+                        % (logo_ratio * 100))
+    if cat_ratio < 0.80:
+        problems.append('só %.0f%% dos canais com categoria'
+                        % (cat_ratio * 100))
+    if prev_hosts and host_overlap < 0.50:
+        problems.append('hosts das fontes só %.0f%% iguais aos da '
+                        'lista publicada (< 50%%)'
+                        % (host_overlap * 100))
 if prev_canais and n_canais < prev_canais * 0.5 and not allow_shrink:
     problems.append('queda >50%% vs anterior (%d)' % prev_canais)
 if problems:
@@ -459,6 +499,13 @@ try:
     epg_problems = []
     if len(epg) < 60:
         epg_problems.append('só %d canais' % len(epg))
+    # piso ancorado: degradação em degraus (167->90->50) não passa
+    if prev_epg >= 100 and len(epg) < 100:
+        epg_problems.append('abaixo do piso ancorado de 100 canais '
+                            '(%d, anterior %d)' % (len(epg), prev_epg))
+    if prev_progs >= 2000 and new_progs < 2000:
+        epg_problems.append('abaixo do piso ancorado de 2000 '
+                            'programas (%d)' % new_progs)
     if prev_epg and len(epg) < prev_epg * 0.5:
         epg_problems.append('canais caíram >50%% (%d->%d)'
                             % (prev_epg, len(epg)))
@@ -763,7 +810,8 @@ try:
     # trava anti-vazio: não sobrescreve grade boa com vazia/magra
     # (RSS fora do ar em massa); sem anterior, só grava se tiver
     # o mínimo — senão o app usa a semente embutida
-    if len(novelinhas) < 8 or \
+    if len(novelinhas) < 8 or ok_channels < 2 or \
+            (prev_nov >= 30 and len(novelinhas) < 30) or \
             (prev_nov and len(novelinhas) < prev_nov * 0.4):
         print('::warning::novelinhas: grade nova fraca (%d vídeos, '
               '%d canais ok); publicado mantido.'
