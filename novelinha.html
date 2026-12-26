@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Novelinhas de frutas — Juarez TV</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #000; height: 100%; }
+  #player { position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            border: 0; display: block; }
+  #erro { color: #f9a8c9; font-family: sans-serif; text-align: center;
+          padding: 40px 20px; display: none; }
+</style>
+</head>
+<body>
+<!-- Página-ponte do player das Novelinhas (1.9.2).
+     Por quê: desde 2025 o YouTube exige identificação do cliente
+     pelo cabeçalho Referer no player embutido; sem Referer ele
+     mostra "Erro 153". O aplicativo da TV roda de arquivo local
+     (sem origem web), então não tem Referer pra mandar. Esta
+     página mora no endereço público do próprio Juarez
+     (GitHub Pages da lista) e embute o vídeo do canal oficial:
+     o YouTube enxerga esta origem e toca. Só aceita ?v=<id de
+     11 caracteres>; qualquer outra coisa é ignorada. -->
+<div id="erro">🍓 Vídeo não encontrado.</div>
+<script>
+(function () {
+  'use strict';
+  function post(kind, info) {
+    try {
+      window.parent.postMessage(
+        JSON.stringify({ jtvNovelinha: kind, info: info || 0 }), '*');
+    } catch (e) {}
+  }
+  var m = /[?&]v=([A-Za-z0-9_-]{11})(?:&|$)/.exec(location.search || '');
+  if (!m) {
+    document.getElementById('erro').style.display = 'block';
+    post('error', 0);
+    return;
+  }
+  var frame = document.createElement('iframe');
+  frame.id = 'player';
+  frame.title = 'Novelinha de frutas';
+  frame.setAttribute('allow',
+    'autoplay; encrypted-media; picture-in-picture');
+  frame.setAttribute('allowfullscreen', '');
+  frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+  frame.src = 'https://www.youtube-nocookie.com/embed/' + m[1] +
+    '?autoplay=1&rel=0&modestbranding=1&playsinline=1&enablejsapi=1' +
+    '&origin=' + encodeURIComponent(location.origin);
+  frame.onload = function () {
+    /* pede os eventos (pronto/estado/erro) do IFrame API */
+    try {
+      frame.contentWindow.postMessage(
+        '{"event":"listening","id":"jtv-nov","channel":"widget"}',
+        'https://www.youtube-nocookie.com');
+    } catch (e) {}
+  };
+  document.body.appendChild(frame);
+  post('page', 0);
+  window.addEventListener('message', function (ev) {
+    if (!/^https:\/\/(www\.)?youtube(-nocookie)?\.com$/
+        .test(ev.origin || '')) return;
+    var data = ev.data;
+    if (typeof data === 'string') {
+      try { data = JSON.parse(data); } catch (e) { return; }
+    }
+    if (!data || typeof data !== 'object') return;
+    if (data.event === 'onReady') post('ready', 0);
+    else if (data.event === 'onStateChange')
+      post('state', +data.info || 0);
+    else if (data.event === 'onError') post('error', +data.info || 0);
+  });
+})();
+</script>
+</body>
+</html>
