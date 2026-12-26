@@ -1,8 +1,8 @@
 {
-  "version": "1.8.6",
-  "notes": "Filmes de verdade: cinema brasileiro da Cinemateca (55), longas Wikimedia (195) e seriados clássicos (64). Corrige Séries 'resposta inválida'.",
-  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.6/JuarezTV-1.8.6.apk",
-  "apkHash": "48a20e9f470a1b7c61c35fc1e893e0b8b010f3c23df13b52c412d35a23ea2019",
-  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.6/com.juarez.tv_1.8.6_all.ipk",
-  "ipkHash": "3765edefdc9ea3396f9cd09cd6794193c253ba53887b3a0f531a79ac1601ff70"
+  "version": "1.8.7",
+  "notes": "Base de filmes automática igual ao Saimo: acha a base viva sozinho e troca quando ela morre, sem digitar nada.",
+  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.7/JuarezTV-1.8.7.apk",
+  "apkHash": "e109a5cacee7df48689f8ea775e3e03ad87d12ac87fe16812fe0b161835b2371",
+  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.7/com.juarez.tv_1.8.7_all.ipk",
+  "ipkHash": "fcd5277ab6c892fefd97e06ad488a3b181d7bb1a978cd83f94ab4d20d217d5e3"
 }
