@@ -7,17 +7,39 @@ BASE = os.path.dirname(os.path.abspath(globals().get('__file__', 'lista/converte
 def out_path(name):
     return os.path.join(BASE, name)
 def write_atomic(path, text):
-    tmp = path + '.tmp'
+    # tmp único por processo + fsync antes do replace (não publica
+    # arquivo pela metade se cair no meio)
+    tmp = '%s.tmp%d' % (path, os.getpid())
     with open(tmp, 'w', encoding='utf-8') as f:
         f.write(text)
+        f.flush()
+        os.fsync(f.fileno())
     os.replace(tmp, path)
-def fetch_text(url, cap=5_000_000):
+    try:
+        dfd = os.open(os.path.dirname(os.path.abspath(path)), os.O_RDONLY)
+        try:
+            os.fsync(dfd)
+        finally:
+            os.close(dfd)
+    except Exception:
+        pass
+def fetch_text(url, cap=5_000_000, total_timeout=60):
+    # prazo TOTAL, não só por leitura: slow-drip não trava o ciclo
     req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+    deadline = time.time() + total_timeout
+    chunks, total = [], 0
     with urllib.request.urlopen(req, timeout=30) as resp:
-        data = resp.read(cap + 1)
-    if len(data) > cap:
-        raise ValueError('resposta grande demais: ' + url)
-    return data.decode('utf-8-sig', 'replace')
+        while True:
+            if time.time() > deadline:
+                raise ValueError('tempo total esgotado: ' + url)
+            chunk = resp.read(65536)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > cap:
+                raise ValueError('resposta grande demais: ' + url)
+            chunks.append(chunk)
+    return b''.join(chunks).decode('utf-8-sig', 'replace')
 def norm_name(s):
     s = unicodedata.normalize('NFKD', s or '').encode('ascii', 'ignore').decode()
     return re.sub(r'\s+', ' ', re.sub(r'[^a-z0-9]+', ' ', s.lower())).strip()
@@ -25,6 +47,7 @@ def norm_name(s):
 txt = fetch_text('https://canais-saimo.pages.dev/canais.txt')
 
 channels = []
+by_norm = {}
 cur = None
 for line in txt.splitlines():
     line = line.strip().lstrip('\ufeff')
@@ -32,25 +55,43 @@ for line in txt.splitlines():
         continue
     m = re.match(r'(canal|logo|categoria|fonte)\s*:\s*(.*)', line, re.I)
     if not m:
+        # cabeçalho malformado (ex.: "canal - Nome", "canais: X"):
+        # desanexa do canal anterior pra fonte seguinte não fundir nele
+        if re.match(r'(canal|logo|categoria|fonte)\b', line, re.I):
+            cur = None
         continue
     k, v = m.group(1).lower(), m.group(2).strip()
     if k == 'canal':
-        cur = {'name': v, 'logo': '', 'cat': '', 'fontes': []}
-        channels.append(cur)
+        if not v:
+            cur = None  # nome vazio: bloco descartado, não funde
+            continue
+        norm = norm_name(v)
+        if norm in by_norm:
+            cur = by_norm[norm]  # homônimo: funde fontes, sem duplicar
+        else:
+            cur = {'name': v, 'logo': '', 'cat': '', 'fontes': []}
+            by_norm[norm] = cur
+            channels.append(cur)
     elif cur is not None:
         if k == 'logo':
-            cur['logo'] = v
+            # logo só http/https (javascript:/data: fora)
+            if re.match(r"https?://[^\s\"']+$", v) and not cur['logo']:
+                cur['logo'] = v
         elif k == 'categoria':
-            cur['cat'] = v
+            if not cur['cat']:
+                cur['cat'] = v
         elif k == 'fonte' and re.match(r"https?://[^\s\"']+$", v) \
+                and not re.match(r"https?://[^/]*@", v) \
                 and v not in cur['fontes']:
+            # fonte com credencial embutida (user:pass@) não publica
             cur['fontes'].append(v)
 
 
 def playable(f):
     # .txt na lista do Saimo é placeholder "error.txt" (canal fora do ar),
-    # não é stream. .m3u8/.mpd e demais http são fontes de verdade.
-    return not f.lower().split('?')[0].endswith('.txt')
+    # não é stream — inclusive com fragmento/query (error.txt#x, ?y).
+    path = f.lower().split('#')[0].split('?')[0]
+    return not path.endswith('.txt')
 
 
 # Reservas extras H.264 p/ o celular (auditoria 2026-12-25: 150 de 392
@@ -66,15 +107,34 @@ def playable(f):
 # - RAI Italia: feed oficial europeu H.264 1080p (iptv-org).
 # MasterChef/Pluto ficou fora: CORS só p/ pluto.tv. Reauditar com
 # lista/auditar_celular.py quando a lista mudar muito.
+# (url, conferida em) — reserva extra vence em 180 dias: vencida,
+# sai sozinha com aviso (reauditar com lista/auditar_celular.py)
 EXTRA_FALLBACKS = {
     'Discovery Channel': [
-        'https://live.lixe.net/hls/g3/DISCOVERY%20UHD%20TV/index.m3u8'],
+        ('https://live.lixe.net/hls/g3/DISCOVERY%20UHD%20TV/index.m3u8',
+         '2026-12-25')],
     'RAI Italia': [
-        'https://d3k8wzt41aflvx.cloudfront.net/RAIEU/Live.m3u8'],
+        ('https://d3k8wzt41aflvx.cloudfront.net/RAIEU/Live.m3u8',
+         '2026-12-25')],
 }
+def _extra_urls(entries):
+    out = []
+    for url, checked in entries:
+        try:
+            age_days = (time.time() - time.mktime(
+                time.strptime(checked, '%Y-%m-%d'))) / 86400
+        except Exception:
+            age_days = 9999
+        if age_days > 180:
+            print('::warning::reserva extra vencida (conferida em %s), '
+                  'fora da lista: %s' % (checked, url))
+            continue
+        out.append(url)
+    return out
 
 
-EXTRA_BY_NORM = {norm_name(k): v for k, v in EXTRA_FALLBACKS.items()}
+EXTRA_BY_NORM = {norm_name(k): _extra_urls(v)
+                 for k, v in EXTRA_FALLBACKS.items()}
 
 
 def attr(v):
@@ -138,11 +198,51 @@ except Exception:
     pass
 new_names = {norm_name(c['name']) for c in channels if c['fontes']}
 overlap = (len(prev_names & new_names) / len(prev_names)) if prev_names else 1
-if n_canais < 100 or (prev_canais and n_canais < prev_canais * 0.5) \
-        or (prev_names and overlap < 0.5):
-    print('ABORTADO: fonte devolveu só %d canais (anterior: %d, '
-          'sobreposição %.0f%%); lista publicada mantida.'
-          % (n_canais, prev_canais, overlap * 100))
+# Estatísticas de fontes da lista nova (contra placeholder/http/sem
+# reserva em massa, que a trava antiga não via)
+_stats_ch = [c for c in channels if c['fontes']]
+def _ratio(pred):
+    return (sum(1 for c in _stats_ch if pred(c)) / len(_stats_ch)
+            ) if _stats_ch else 0
+playable_ratio = _ratio(lambda c: any(playable(f) for f in c['fontes']))
+primary_ratio = _ratio(lambda c: playable(c['fontes'][0]))
+https_ratio = _ratio(lambda c: any(f.startswith('https://')
+                                   for f in c['fontes']))
+reserve_ratio = _ratio(lambda c: len([f for f in c['fontes']
+                                      if playable(f)]) > 1)
+# Piso ANCORADO (auditoria 1.8.2): a trava só-relativa deixava a
+# lista encolher em degraus (392->200->101) e trocar 49% dos nomes
+# por rodada. Pisos da lista saudável conhecida (392 canais, 93%
+# tocáveis, 85% com https, 57% com reserva). Encolhimento legítimo
+# abaixo do piso: rodar uma vez com JTV_ALLOW_SHRINK=1 (manual).
+allow_shrink = os.environ.get('JTV_ALLOW_SHRINK') == '1'
+problems = []
+if n_canais < 100:
+    problems.append('só %d canais' % n_canais)
+if not allow_shrink:
+    if n_canais < 300:
+        problems.append('abaixo do piso ancorado de 300 canais (%d)'
+                        % n_canais)
+    if prev_names and overlap < 0.80:
+        problems.append('sobreposição de nomes %.0f%% (< 80%%)'
+                        % (overlap * 100))
+    if playable_ratio < 0.80:
+        problems.append('só %.0f%% dos canais com fonte tocável'
+                        % (playable_ratio * 100))
+    if primary_ratio < 0.80:
+        problems.append('só %.0f%% com fonte principal tocável'
+                        % (primary_ratio * 100))
+    if https_ratio < 0.60:
+        problems.append('só %.0f%% dos canais com fonte https'
+                        % (https_ratio * 100))
+    if reserve_ratio < 0.25:
+        problems.append('só %.0f%% dos canais com fonte reserva'
+                        % (reserve_ratio * 100))
+if prev_canais and n_canais < prev_canais * 0.5 and not allow_shrink:
+    problems.append('queda >50%% vs anterior (%d)' % prev_canais)
+if problems:
+    print('ABORTADO: %s; lista publicada mantida.'
+          % '; '.join(problems))
     sys.exit(1)
 
 write_atomic(out_path('saimo-canais.m3u'), '\n'.join(out) + '\n')
@@ -203,10 +303,16 @@ try:
     now = time.time()
     lo, hi = now - 1800, now + 48 * 3600  # passado não ocupa vaga do teto
     epg = {}
+    epg_total = [0]  # teto de memória: programas coletados
+    # deadline GLOBAL do EPG: feed slow-drip não trava a publicação
+    # da lista (que já foi escrita; guia é desacoplado)
+    epg_deadline = now + 240
 
     def xmltv_time(v):
         # formatos reais: YYYYMMDDHHMMSS +0000 | ... -03:00 | sem segundos
-        m = re.match(r'^(\d{12})(\d{2})?\s*([+-]\d{2}:?\d{2})?$', (v or '').strip())
+        # aceita Z (UTC) e sem fuso (XMLTV: padrão é UTC)
+        m = re.match(r'^(\d{12})(\d{2})?\s*([+-]\d{2}:?\d{2}|Z)?$',
+                     (v or '').strip(), re.I)
         if not m:
             return None
         base = m.group(1) + (m.group(2) or '00')
@@ -216,7 +322,7 @@ try:
         except Exception:
             return None
         off = (m.group(3) or '').replace(':', '')
-        if off:
+        if off and off.upper() != 'Z':
             sign = 1 if off[0] == '+' else -1
             oh, om = int(off[1:3]), int(off[3:5])
             if oh > 14 or om > 59:
@@ -224,19 +330,63 @@ try:
             ts -= sign * (oh * 3600 + om * 60)
         return ts
 
+    all_orig = set()
+    for _v in wanted.values():
+        all_orig.update(_v)
     for feed in feeds:
-        if len(epg) >= len(wanted):
+        # early-break certo: só para quando TODOS os canais da lista
+        # já têm guia (contagem de chaves enganava com alias)
+        if all_orig and all_orig.issubset(set(epg)):
+            break
+        if time.time() > epg_deadline:
+            print('::warning::epg: deadline global atingido, '
+                  'publicando lista sem esperar o resto do guia')
             break
         try:
             req = urllib.request.Request(feed, headers={'User-Agent': 'Mozilla/5.0'})
-            resp = urllib.request.urlopen(req, timeout=120)
+            resp = urllib.request.urlopen(req, timeout=20)
         except Exception as e:
             print('epg: feed falhou', feed, e)
             continue
         id2names = {}
-        deadline = time.time() + 180
+        # programa antes do <channel> dele: buffer por id (com teto),
+        # aplicado quando o canal é definido
+        pending = {}
+        pending_total = [0]
+        deadline = min(time.time() + 90, epg_deadline)
+        def add_prog(hit, start, stop, title):
+            if not title or start is None or stop is None:
+                return
+            if not (stop > start and stop - start <= 24 * 3600
+                    and stop > lo and start <= hi):
+                return
+            title = title.strip()[:200]
+            if not title:
+                return
+            for n in hit:
+                for orig in wanted[n]:
+                    lst = epg.setdefault(orig, [])
+                    if len(lst) >= 200 or epg_total[0] >= 60000:
+                        continue
+                    lst.append([int(start), int(stop), title])
+                    epg_total[0] += 1
         try:
-            context = ET.iterparse(resp, events=('start', 'end'))
+            # lê com teto e prazo total antes de parsear: feed
+            # slow-drip não segura o job até o timeout do Actions
+            import io as _io
+            _chunks, _total = [], 0
+            while True:
+                if time.time() > deadline:
+                    raise TimeoutError('feed lento demais')
+                _chunk = resp.read(262144)
+                if not _chunk:
+                    break
+                _total += len(_chunk)
+                if _total > 90_000_000:
+                    raise ValueError('feed grande demais')
+                _chunks.append(_chunk)
+            context = ET.iterparse(_io.BytesIO(b''.join(_chunks)),
+                                   events=('start', 'end'))
             root = None
             for event, elem in context:
                 if event == 'start':
@@ -251,22 +401,21 @@ try:
                     hit = [n for n in names if n in wanted]
                     if hit:
                         id2names[elem.get('id')] = hit
+                        for (st_, sp_, ti_) in pending.pop(
+                                elem.get('id'), []):
+                            add_prog(hit, st_, sp_, ti_)
                 elif elem.tag == 'programme':
+                    start = xmltv_time(elem.get('start'))
+                    stop = xmltv_time(elem.get('stop'))
+                    title_el = elem.find('title')
+                    title = title_el.text if title_el is not None else ''
                     hit = id2names.get(elem.get('channel'))
                     if hit:
-                        start = xmltv_time(elem.get('start'))
-                        stop = xmltv_time(elem.get('stop'))
-                        title_el = elem.find('title')
-                        title = title_el.text if title_el is not None else ''
-                        # janela por sobreposicao: programa no ar que
-                        # comecou antes entra; encerrado nao ocupa vaga
-                        if title and start is not None and stop is not None \
-                                and stop > start and stop - start <= 24 * 3600 \
-                                and stop > lo and start <= hi:
-                            for n in hit:
-                                for orig in wanted[n]:
-                                    epg.setdefault(orig, []).append(
-                                        [int(start), int(stop), title])
+                        add_prog(hit, start, stop, title)
+                    elif pending_total[0] < 20000:
+                        pending.setdefault(elem.get('channel'),
+                                           []).append((start, stop, title))
+                        pending_total[0] += 1
                 if elem.tag in ('channel', 'programme'):
                     elem.clear()
                     if root is not None:
@@ -277,25 +426,56 @@ try:
         print('epg: feed', feed, '-> canais casados', len(epg))
     for k in list(epg):
         seen, uniq = set(), []
+        last_stop = 0
         for prog in sorted(epg[k]):
             key = (prog[0], prog[2])
-            if key not in seen and prog[1] > now:
-                seen.add(key); uniq.append(prog)
-        epg[k] = uniq[:36]
+            if key in seen or prog[1] <= now:
+                continue
+            # dedup de sobreposição: programa que começa antes do
+            # anterior terminar (mesmo canal, feeds repetidos) sai
+            if prog[0] < last_stop:
+                continue
+            seen.add(key)
+            uniq.append(prog)
+            last_stop = prog[1]
+        # teto 72 (era 36 e encurtava o horizonte de 48h)
+        epg[k] = uniq[:72]
         if not epg[k]:
             del epg[k]
     # mesma trava pro guia: nao sobrescreve guia bom com vazio/magro
-    prev_epg, prev_generated = 0, 0
+    prev_epg, prev_generated, prev_progs = 0, 0, 0
     try:
         with open(out_path('epg.json'), encoding='utf-8') as f:
             prev_data = json.load(f)
             prev_epg = len(prev_data.get('channels', {}))
             prev_generated = prev_data.get('generated', 0)
+            prev_progs = sum(len(v) for v in
+                             prev_data.get('channels', {}).values())
     except Exception:
         pass
-    if len(epg) < 60 or (prev_epg and len(epg) < prev_epg * 0.5):
-        print('::warning::epg: guia novo com so %d canais (anterior: %d); '
-              'guia publicado mantido.' % (len(epg), prev_epg))
+    new_progs = sum(len(v) for v in epg.values())
+    horizon_h = ((max(p[1] for v in epg.values() for p in v) - now) / 3600
+                 if new_progs else 0)
+    epg_problems = []
+    if len(epg) < 60:
+        epg_problems.append('só %d canais' % len(epg))
+    if prev_epg and len(epg) < prev_epg * 0.5:
+        epg_problems.append('canais caíram >50%% (%d->%d)'
+                            % (prev_epg, len(epg)))
+    if new_progs < 500:
+        epg_problems.append('só %d programas' % new_progs)
+    if prev_progs and new_progs < prev_progs * 0.5:
+        epg_problems.append('programas caíram >50%% (%d->%d)'
+                            % (prev_progs, new_progs))
+    if horizon_h < 18:
+        epg_problems.append('horizonte de só %.0fh (< 18h)' % horizon_h)
+    if epg_problems:
+        print('::warning::epg: guia novo fraco (%s); '
+              'guia publicado mantido.' % '; '.join(epg_problems))
+        if prev_generated and (now - prev_generated) / 3600 > 24:
+            print('::warning::epg publicado tem %.0fh de idade (>24h) '
+                  'e o guia novo não passou na guarda'
+                  % ((now - prev_generated) / 3600))
     else:
         write_atomic(out_path('epg.json'), json.dumps(
             {'generated': int(now), 'channels': epg},
@@ -310,3 +490,156 @@ except Exception as e:
             print('::warning::epg publicado tem %.0fh de idade' % age_h)
     except Exception:
         pass
+
+# ---- Novelinhas de frutas (novelinhas.json) ----
+# Dramas verticais curtos de frutas falantes dos canais OFICIAIS no
+# YouTube (embed liberado, conferido 2026-12-26). O RSS público
+# (feeds/videos.xml?channel_id=) não tem CORS, então quem busca é
+# este conversor no Actions — igual ao EPG — e o app lê o JSON
+# pronto ao lado do .m3u. Nada de contornar app fechado
+# (DramaBox/ReelShort): só vídeo público com embed do YouTube.
+# Falha de um canal não derruba os outros, a lista nem o EPG
+# (bloco desacoplado, no fim, com trava anti-vazio própria).
+NOVELINHA_CHANNELS = [
+    # (nome, channel_id, estrito) — estrito = canal não dedicado só
+    # a frutas: título precisa citar fruta/personagem pra entrar
+    ('Vila das Frutas', 'UCRX0l969tbpu2Tnelnz4M_A', False),
+    ('Frutas Enlouquecidas', 'UCNzWXO87abuoR7TDoTYj0Eg', False),
+    ('Avctor Studios', 'UCqentVyFdlTTAZqoLdzUp1g', True),
+    ('Frutasemcena', 'UCSNiMtYMc34wxuJLxmf89Iw', False),
+]
+# Mundo da Gabi ficou fora: títulos só de emoji no RSS, sem como
+# filtrar relevância nem montar grade legível.
+NOVELINHA_KEYWORDS = re.compile(
+    r'fruta|morango|moranguete|boquenilce|banana|ma[çc][ãa]|abacaxi|'
+    r'laranja|melancia|lim[ãa]o|p[êe]ra|p[êe]ssego|cereja|kiwi|manga|'
+    r'uva|novelinha|vila das frutas', re.I)
+NOVELINHA_FRUIT_EMOJI = ('🍓', '🍌', '🍎', '🍏', '🍐', '🍊', '🍋',
+                         '🍉', '🍇', '🍒', '🍑', '🥭', '🍍', '🥝')
+NOVELINHA_VIDEO_ID = re.compile(r'^[A-Za-z0-9_-]{11}$')
+NOVELINHA_MAX = 120
+
+def novelinha_relevant(title, strict):
+    t = (title or '').strip()
+    # título sem letra (só emoji/símbolo) não monta grade legível
+    if not re.search(r'[A-Za-zÀ-ÿ]', t):
+        return False
+    # live/ao vivo não é episódio de novelinha
+    if re.search(r'\b(live|ao vivo)\b', t, re.I):
+        return False
+    if not strict:
+        return True
+    return bool(NOVELINHA_KEYWORDS.search(t)) or \
+        any(e in t for e in NOVELINHA_FRUIT_EMOJI)
+
+def _novelinha_published(v):
+    # RSS do YouTube: 2026-12-25T12:34:56+00:00
+    try:
+        return int(datetime.strptime(
+            (v or '').strip()[:19], '%Y-%m-%dT%H:%M:%S').replace(
+            tzinfo=timezone.utc).timestamp())
+    except Exception:
+        return 0
+
+def parse_novelinhas_rss(xml_text, channel_name, channel_id, strict):
+    items = []
+    root = ET.fromstring(xml_text)
+    for entry in root.iter():
+        if not entry.tag.endswith('}entry') and entry.tag != 'entry':
+            continue
+        video_id = title = published = thumb = ''
+        for child in entry:
+            tag = child.tag.rsplit('}', 1)[-1]
+            if tag == 'videoId':
+                video_id = (child.text or '').strip()
+            elif tag == 'title':
+                title = re.sub(r'\s+', ' ', child.text or '').strip()
+            elif tag == 'published':
+                published = child.text or ''
+            elif tag == 'group':  # media:group > media:thumbnail
+                for sub in child:
+                    if sub.tag.rsplit('}', 1)[-1] == 'thumbnail':
+                        thumb = sub.get('url') or ''
+        if not NOVELINHA_VIDEO_ID.match(video_id):
+            continue
+        if not novelinha_relevant(title, strict):
+            continue
+        if not re.match(r'https://i\.ytimg\.com/', thumb or ''):
+            thumb = 'https://i.ytimg.com/vi/%s/hqdefault.jpg' % video_id
+        items.append({'videoId': video_id, 'title': title[:200],
+                      'channel': channel_name, 'channelId': channel_id,
+                      'published': _novelinha_published(published),
+                      'thumb': thumb})
+    return items
+
+def merge_novelinhas(per_channel):
+    # dedupe por videoId, por (canal, título normalizado) e por
+    # título longo idêntico entre canais (mesmo episódio repostado);
+    # mais novos primeiro, teto NOVELINHA_MAX
+    seen_id, seen_title, out = set(), set(), []
+    for items in per_channel:
+        for it in items:
+            tnorm = norm_name(it['title'])
+            long_key = ('*', tnorm) if len(tnorm) >= 25 else None
+            if it['videoId'] in seen_id:
+                continue
+            if (it['channelId'], tnorm) in seen_title:
+                continue
+            if long_key and long_key in seen_title:
+                continue
+            seen_id.add(it['videoId'])
+            seen_title.add((it['channelId'], tnorm))
+            if long_key:
+                seen_title.add(long_key)
+            out.append(it)
+    out.sort(key=lambda it: -(it['published'] or 0))
+    return out[:NOVELINHA_MAX]
+
+try:
+    if os.environ.get('JTV_SKIP_NOVELINHAS'):
+        raise RuntimeError('pulado (JTV_SKIP_NOVELINHAS)')
+    per_channel, ok_channels = [], 0
+    for ch_name, ch_id, ch_strict in NOVELINHA_CHANNELS:
+        try:
+            rss = fetch_text(
+                'https://www.youtube.com/feeds/videos.xml?channel_id='
+                + ch_id, cap=1_000_000, total_timeout=25)
+            got = parse_novelinhas_rss(rss, ch_name, ch_id, ch_strict)
+            per_channel.append(got)
+            ok_channels += 1
+            print('novelinhas:', ch_name, len(got), 'vídeos')
+        except Exception as e:
+            # um canal fora do ar não derruba os outros nem a lista
+            print('::warning::novelinhas: canal falhou (%s): %s'
+                  % (ch_name, e))
+            per_channel.append([])
+    novelinhas = merge_novelinhas(per_channel)
+    prev_nov, prev_nov_generated = 0, 0
+    try:
+        with open(out_path('novelinhas.json'), encoding='utf-8') as f:
+            prev_data = json.load(f)
+            prev_nov = len(prev_data.get('items', []))
+            prev_nov_generated = prev_data.get('generated', 0)
+    except Exception:
+        pass
+    # trava anti-vazio: não sobrescreve grade boa com vazia/magra
+    # (RSS fora do ar em massa); sem anterior, só grava se tiver
+    # o mínimo — senão o app usa a semente embutida
+    if len(novelinhas) < 8 or \
+            (prev_nov and len(novelinhas) < prev_nov * 0.4):
+        print('::warning::novelinhas: grade nova fraca (%d vídeos, '
+              '%d canais ok); publicado mantido.'
+              % (len(novelinhas), ok_channels))
+        if prev_nov_generated and \
+                (time.time() - prev_nov_generated) / 3600 > 48:
+            print('::warning::novelinhas.json publicado tem %.0fh '
+                  'de idade (>48h)'
+                  % ((time.time() - prev_nov_generated) / 3600))
+    else:
+        write_atomic(out_path('novelinhas.json'), json.dumps(
+            {'generated': int(time.time()), 'items': novelinhas},
+            ensure_ascii=False, separators=(',', ':')))
+        print('novelinhas.json:', len(novelinhas), 'vídeos de',
+              ok_channels, 'canais')
+except Exception as e:
+    print('::warning::novelinhas: falhou (lista/EPG seguem):', e)
