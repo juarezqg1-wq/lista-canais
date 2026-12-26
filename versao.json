@@ -1,8 +1,8 @@
 {
-  "apkHash": "20936311e45dbc3f7b33367fe69d4952569c2e129dce214330f6aabc44b543af",
-  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.2/JuarezTV-1.9.2.apk",
-  "ipkHash": "bf3bdb4343f2fa0d634d38419149a678228c7c292b4a52b9785e9eec6b506305",
-  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.2/com.juarez.tv_1.9.2_all.ipk",
-  "notes": "Correção do Erro 153 das Novelinhas de frutas: Android toca em tela nativa com identificação válida pro YouTube, TV usa página-ponte no endereço da lista, e se recusar mostra reserva elegante com Abrir no YouTube.",
-  "version": "1.9.2"
+  "apkHash": "7307a2f4adb8c6cab4a04ed3d90bab03e912406936365ce70cfb7745aaf43e61",
+  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.3/JuarezTV-1.9.3.apk",
+  "ipkHash": "8fb960f7b7dd3c488197276c8d33f6b61d3752cd65efaa0f0d995ff4bdc16a5e",
+  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.3/com.juarez.tv_1.9.3_all.ipk",
+  "notes": "Novelinhas de frutas igual série: agrupadas por série/canal, episódios em ordem crescente, detalhe com temporadas, continuar de onde parou por perfil e próximo episódio seguindo a ordem.",
+  "version": "1.9.3"
 }
