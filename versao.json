@@ -1,8 +1,8 @@
 {
-  "version": "1.8.3",
-  "notes": "Inicial sem botões grandes de perfil (perfil só no canto superior direito), ícone novo do casal no sofá e atualização no celular com vigia e motivo do erro na tela.",
-  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.3/JuarezTV-1.8.3.apk",
-  "apkHash": "23dedf3ef5405cbf3adbad751b8dc109fd6603d076987097e1e2dd6a8ff610d9",
-  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.3/com.juarez.tv_1.8.3_all.ipk",
-  "ipkHash": "5156347c339d6a44ae106cb7057db981b6db4de31f99da3a266d5f1cf487d8e5"
+  "version": "1.8.5",
+  "notes": "Novelas do seu catálogo reunidas (destaque no perfil da Bruna) e Clássicos com fontes novas legítimas: desenhos, TV clássica, documentários Prelinger e espaço NASA, sem repetir.",
+  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.5/JuarezTV-1.8.5.apk",
+  "apkHash": "75536b71501448e0564c2e92f3b908f8cf52bbcd41daa9bf94fec5a42547f5c4",
+  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.5/com.juarez.tv_1.8.5_all.ipk",
+  "ipkHash": "e0906b069a432301037242a9334673c285ea99ce36be64dd233dbe537cc8bbe0"
 }
