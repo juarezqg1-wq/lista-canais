@@ -1,1 +1,8 @@
-{"version": "1.8.1", "notes": "Atualização dentro do aplicativo no celular: baixa aqui dentro e abre o instalador, sem sair pro navegador.", "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.1/JuarezTV-1.8.1.apk", "apkHash": "b94d4189e5b2fc86bee4b539a52fa21f4d3f81f9e95f862d1440587b3159e215", "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.1/com.juarez.tv_1.8.1_all.ipk", "ipkHash": "ec029f3269968f7031f00ea0c614cb8006b98288668eb6132ecf5e7e32cc17ac"}
+{
+  "version": "1.8.2",
+  "notes": "Auditoria completa: segurança do sync/QR, modo infantil reforçado, busca com gratuitos, atualização com hash obrigatório e correções de foco/estabilidade nos três aparelhos.",
+  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.2/JuarezTV-1.8.2.apk",
+  "apkHash": "1363bf210f8a3fb37c74476dcc44506e3d2be6b712b653b520e1332f4ed8ba7c",
+  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.2/com.juarez.tv_1.8.2_all.ipk",
+  "ipkHash": "ee412b269f8be7790f3f29342e109a57bf9556ea291dc987c65fae01857126c2"
+}
