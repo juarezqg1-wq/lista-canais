@@ -1,8 +1,8 @@
 {
-  "version": "1.8.7",
-  "notes": "Base de filmes automática igual ao Saimo: acha a base viva sozinho e troca quando ela morre, sem digitar nada.",
-  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.7/JuarezTV-1.8.7.apk",
-  "apkHash": "e109a5cacee7df48689f8ea775e3e03ad87d12ac87fe16812fe0b161835b2371",
-  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.7/com.juarez.tv_1.8.7_all.ipk",
-  "ipkHash": "fcd5277ab6c892fefd97e06ad488a3b181d7bb1a978cd83f94ab4d20d217d5e3"
+  "apkHash": "e6537bd2cf55df6b3f38c87afd03b21fdd1c87e7d1f9045697598b68336c9b12",
+  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.8/JuarezTV-1.8.8.apk",
+  "ipkHash": "6f0d8035e2ef26cd8a3c0647a2434f42a9ae608849e319f4738e5e11da802ffd",
+  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.8/com.juarez.tv_1.8.8_all.ipk",
+  "notes": "Correção da base automática: lê o formato real da lista de filmes e acha a base viva; diagnóstico das bases em Ajustes.",
+  "version": "1.8.8"
 }
