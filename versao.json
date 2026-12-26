@@ -1,8 +1,8 @@
 {
-  "apkHash": "7307a2f4adb8c6cab4a04ed3d90bab03e912406936365ce70cfb7745aaf43e61",
-  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.3/JuarezTV-1.9.3.apk",
-  "ipkHash": "8fb960f7b7dd3c488197276c8d33f6b61d3752cd65efaa0f0d995ff4bdc16a5e",
-  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.3/com.juarez.tv_1.9.3_all.ipk",
-  "notes": "Novelinhas de frutas igual série: agrupadas por série/canal, episódios em ordem crescente, detalhe com temporadas, continuar de onde parou por perfil e próximo episódio seguindo a ordem.",
-  "version": "1.9.3"
+  "apkHash": "b81a164866221946ad0cc9d9a6405c6ba3fca7b468e4b0735526ed0fcb5d925f",
+  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.4/JuarezTV-1.9.4.apk",
+  "ipkHash": "edda5070493fff7417788d709b1098320248f553bc2651f1b4c897ad49340c2e",
+  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.4/com.juarez.tv_1.9.4_all.ipk",
+  "notes": "Detalhe do filme com outras sugestões pra assistir embaixo (parecidos por gênero, categoria ou ano, fileira arrastável) e continuar série com opção de escolher outro episódio sem perder o continuar direto.",
+  "version": "1.9.4"
 }
