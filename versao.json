@@ -1,8 +1,8 @@
 {
-  "apkHash": "6f724d0b2212ee1fb3ecf961d4caa472bf01cf5f61f91f6cabe0966bd94196bd",
-  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.5/JuarezTV-1.9.5.apk",
-  "ipkHash": "f66072e1cf626f21fc6c8094af20f368b8e5901d164521eefa763d1e1c48b38e",
-  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.5/com.juarez.tv_1.9.5_all.ipk",
-  "notes": "Continuar série corrigido (nunca T?E?, episódios voltam mesmo com id de outra base), canais e catálogo abrem do cache e atualizam em segundo plano, vigia de travamento de 9 segundos trocando de fonte/base e diagnóstico rápido por atalho (tecla colorida, 0 três vezes ou D).",
-  "version": "1.9.5"
+  "apkHash": "10994d0b1210498b89557c34c2cfee9ff1751839d1eff85a63e88c046bc6f2ed",
+  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.6/JuarezTV-1.9.6.apk",
+  "ipkHash": "1fbab127cf6e88c8ffa8267828c7fccce334b5b91f9b8a00f6a92ec5633af18c",
+  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.6/com.juarez.tv_1.9.6_all.ipk",
+  "notes": "Failover de base com prazo de 45 s e progresso na tela, bases testadas em paralelo, variantes do mesmo filme (comum/[L]/4K) como fontes reserva, recusa transitória não pune a base por 24 h e desfecho honesto quando nenhuma base toca (caso Ray Gunn).",
+  "version": "1.9.6"
 }
