@@ -1,8 +1,8 @@
 {
-  "version": "1.8.5",
-  "notes": "Novelas do seu catálogo reunidas (destaque no perfil da Bruna) e Clássicos com fontes novas legítimas: desenhos, TV clássica, documentários Prelinger e espaço NASA, sem repetir.",
-  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.5/JuarezTV-1.8.5.apk",
-  "apkHash": "75536b71501448e0564c2e92f3b908f8cf52bbcd41daa9bf94fec5a42547f5c4",
-  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.5/com.juarez.tv_1.8.5_all.ipk",
-  "ipkHash": "e0906b069a432301037242a9334673c285ea99ce36be64dd233dbe537cc8bbe0"
+  "version": "1.8.6",
+  "notes": "Filmes de verdade: cinema brasileiro da Cinemateca (55), longas Wikimedia (195) e seriados clássicos (64). Corrige Séries 'resposta inválida'.",
+  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.6/JuarezTV-1.8.6.apk",
+  "apkHash": "48a20e9f470a1b7c61c35fc1e893e0b8b010f3c23df13b52c412d35a23ea2019",
+  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.8.6/com.juarez.tv_1.8.6_all.ipk",
+  "ipkHash": "3765edefdc9ea3396f9cd09cd6794193c253ba53887b3a0f531a79ac1601ff70"
 }
