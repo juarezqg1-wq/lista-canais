@@ -1,8 +1,1 @@
-{
-  "version": "1.9.18",
-  "notes": "Caça preventiva de erros + servidor ocupado: 429 troca de base na hora sem esperar na mesma, procura nunca pula a outra base viva (fim do '0 de 1'/'só tem nessa base' falso), toast compacto que não tampa episódios, Salvar em Ajustes corrigido, Guia sem travar, sync preserva o caminho da lista, telas em TV baixa/celular com foco sempre visível, imagem congelada detectada também em filme/série e rádio protegida. Ledger inteiro verde.",
-  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.18/JuarezTV-1.9.18.apk",
-  "apkHash": "fb00f6189e30010cbb9f8fe8231c9b0a5c52667dc7d8c264df759bf3d3375cc8",
-  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.18/com.juarez.tv_1.9.18_all.ipk",
-  "ipkHash": "66430574dbef2769ae694fdfb25b679c0b7fe62fdf2ccba5311e7725571c473c"
-}
+{"apkHash":"fcb1da947df670f35aa94c80215dbc60efab6ee65a2cf915cb235fac5d46e5e4","apkUrl":"https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.19/JuarezTV-1.9.19.apk","ipkHash":"9a045d710980ee3682927b8dadfad7ae3e78a939d20b83b8710ced0082f91734","ipkUrl":"https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.19/com.juarez.tv_1.9.19_all.ipk","notes":"Reprodução primeiro: base viva conhecida procurada primeiro sozinha (fim da varredura 0 de 10), erro de rede na procura não vira título inexistente nem só tem nessa base falso, apelidos por barra/parênteses casam entre bases (Rick e Morty, Supernatural), outra base que não entrega o vídeo volta uma vez pra origem, aviso nunca cortado. Ledger inteiro verde.","version":"1.9.19"}
