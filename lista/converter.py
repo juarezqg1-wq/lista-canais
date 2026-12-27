@@ -91,11 +91,36 @@ for line in txt.splitlines():
             cur['fontes'].append(v)
 
 
+def is_txt_source(f):
+    path = (f or '').lower().split('#')[0].split('?')[0]
+    return path.endswith('.txt')
+
+
 def playable(f):
-    # .txt na lista do Saimo é placeholder "error.txt" (canal fora do ar),
-    # não é stream — inclusive com fragmento/query (error.txt#x, ?y).
-    path = f.lower().split('#')[0].split('?')[0]
-    return not path.endswith('.txt')
+    # 1.9.22 (provado ao vivo 27/12 13:45): fonte .txt NÃO é
+    # placeholder automaticamente — as 130 fontes error.txt do
+    # host *.sv-nl-07-cloudfront-net.lat são playlist HLS de
+    # verdade (200 mpegurl, segmentos .ts 200; HBO/SporTV/Globo
+    # AM/TNT/CNN/Warner 6/6) e eram a reserva que TOCA, descartada
+    # aqui enquanto sobravam fontes com segmento 404. playable()
+    # segue marcando só a fonte comprovada pelo formato (.m3u8
+    # etc.) pras travas de sanidade — lista só-.txt continua
+    # abortando — mas a fonte .txt ENTRA na lista como reserva
+    # (ordered_fontes), nunca primária se houver outra.
+    return not is_txt_source(f)
+
+
+def ordered_fontes(fontes):
+    # Ordem do Saimo preservada (primária e reservas na ordem);
+    # única exceção: .txt na frente com outra fonte atrás desce
+    # pra reserva (placeholder real, se existir, não vira a
+    # primária que players sem x-fallback leem). Só-.txt mantém
+    # todas, na ordem — pode ser a playlist cloudfront tocando.
+    fontes = list(fontes or [])
+    if len(fontes) > 1 and is_txt_source(fontes[0]) and \
+            any(not is_txt_source(f) for f in fontes[1:]):
+        return fontes[1:] + fontes[:1]
+    return fontes
 
 
 # Reservas extras H.264 p/ o celular (auditoria 2026-12-25: 150 de 392
@@ -159,10 +184,9 @@ out = ['#EXTM3U']
 n_canais = 0
 n_fontes = 0
 for c in channels:
-    fontes = [f for f in c['fontes'] if playable(f)]
-    if not fontes:
-        # canal só com placeholder: mantém listado como antes (1 fonte)
-        fontes = c['fontes'][:1]
+    # .txt entra como reserva na ordem do Saimo (cloudfront
+    # error.txt é HLS de verdade); nunca primária se houver outra
+    fontes = ordered_fontes(c['fontes'])
     if not fontes:
         continue
     # reserva extra H.264 (celular) depois das fontes atuais; se a
@@ -210,7 +234,8 @@ def _ratio(pred):
     return (sum(1 for c in _stats_ch if pred(c)) / len(_stats_ch)
             ) if _stats_ch else 0
 playable_ratio = _ratio(lambda c: any(playable(f) for f in c['fontes']))
-primary_ratio = _ratio(lambda c: playable(c['fontes'][0]))
+primary_ratio = _ratio(
+    lambda c: playable(ordered_fontes(c['fontes'])[0]))
 https_ratio = _ratio(lambda c: any(f.startswith('https://')
                                    for f in c['fontes']))
 reserve_ratio = _ratio(lambda c: len([f for f in c['fontes']
@@ -294,7 +319,7 @@ print(n_canais, 'canais,', n_fontes, 'fontes')
 # (codec de todas as fontes) é lista/auditar_celular.py, rodada manual.
 so_http, com_extra = [], []
 for c in channels:
-    fontes = [f for f in c['fontes'] if playable(f)] or c['fontes'][:1]
+    fontes = ordered_fontes(c['fontes'])
     if not fontes:
         continue
     extras = EXTRA_BY_NORM.get(norm_name(c['name']), [])
