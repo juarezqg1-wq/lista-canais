@@ -1,8 +1,8 @@
 {
-  "version": "1.9.16",
-  "notes": "Caixinha que fecha em TODOS os painéis com escolhas (Ao vivo, Anime/plataformas, Clássicos fonte/gênero/década/ordem, Gratuitos fonte/categoria, Novelinhas canal, Guia categoria e Ajustes legenda/qualidade), igual gênero/ano — nada tampando a tela. Continuar assistindo ganha ✕ no cartão (toque e D-pad) e segurar pra tirar, por perfil, sem apagar favorito nem Minha lista. Reprodução e troca de base intocadas, ledger inteiro verde.",
-  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.16/JuarezTV-1.9.16.apk",
-  "apkHash": "d58637b16512b05fc84fe8b5fef539a6d8a586077ccfc29e08587099a0f37cf0",
-  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.16/com.juarez.tv_1.9.16_all.ipk",
-  "ipkHash": "5ab70b960e1166318e592e735b38bd43a21cbbeea16b9b342f2ee5443fd76c12"
+  "version": "1.9.17",
+  "notes": "Correções das fotos da TCL (27/12 10:03): abertura Quem está assistindo? cabe inteira na TV (arte e perfis dimensionados pela altura da tela, nada cortado), título da fileira (Doramas) nunca cortado ao rolar com o controle, e canal ao vivo com imagem congelada e só áudio agora é detectado pelo vigia de frames — recarrega o canal uma vez e depois troca pra fonte reserva. Filme e série intactos, ledger inteiro verde.",
+  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.17/JuarezTV-1.9.17.apk",
+  "apkHash": "b1b9f24addd7eaf73a99a163f34ab8bdf92977dd8440ab3fe6df1afe91ab1955",
+  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.17/com.juarez.tv_1.9.17_all.ipk",
+  "ipkHash": "2c52d7447ab85a021538185999652b28b87ce4de964788478f5aff37e5bdc957"
 }
