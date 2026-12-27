@@ -56,8 +56,10 @@ def norm_name(s):
 try:
     _idx = fetch_text('https://filmes-saimo.pages.dev/indice.txt',
                       cap=524288, total_timeout=30)
+    # formato real: "base: N http://host/movie/u/p/" (nao
+    # comeca com http; filtro antigo descartava 22/22)
     _lines = [l.strip() for l in _idx.splitlines()
-              if l.strip().lower().startswith('http')]
+              if 'http' in l.lower()]
     if len(_lines) < 2 or not any('/movie/' in l or '/series/' in l
                                   for l in _lines):
         raise ValueError('indice sem bases reconheciveis')
