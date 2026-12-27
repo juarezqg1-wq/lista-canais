@@ -22,8 +22,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: python3 lista/converter.py
+      - id: converter
+        continue-on-error: true
+        run: python3 lista/converter.py
       - name: Validar lista antes de publicar (EPG não bloqueia a lista)
+        if: always()
         run: |
           test "$(grep -c '^#EXTINF' lista/saimo-canais.m3u)" -ge 300
           if [ -f lista/epg.json ] && python3 -m json.tool lista/epg.json > /dev/null 2>&1; then
@@ -91,7 +94,9 @@ jobs:
           except Exception as e:
               print('::warning::versao.json ilegível:', e)
           PY
-      - env:
+      - name: Publicar (espelho entra mesmo se conversor falhar)
+        if: always()
+        env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "github-actions"
@@ -116,7 +121,7 @@ jobs:
           fi
 
       - name: Avisar falha (issue automática)
-        if: failure()
+        if: failure() || steps.converter.outcome == 'failure'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
