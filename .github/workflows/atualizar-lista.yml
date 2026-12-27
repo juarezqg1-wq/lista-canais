@@ -102,12 +102,12 @@ jobs:
           # 1.9.12: epg/novelinhas inválidos ou ausentes NUNCA
           # deletam o publicado — só entra no commit o arquivo
           # que existe e validou; ausente restaura do HEAD
-          for f in lista/epg.json lista/novelinhas.json; do
+          for f in lista/epg.json lista/novelinhas.json lista/indice-filmes.txt; do
             if [ -f "$f" ]; then git add "$f";
             else git checkout HEAD -- "$f" 2>/dev/null || true; fi
           done
           # trava final: deleção de epg/novelinhas nunca é commitada
-          git diff --cached --name-status | grep -E '^D[[:space:]]+lista/(epg|novelinhas)\.json$' && { echo "::error::deleção de publicado barrada"; git checkout HEAD -- lista/epg.json lista/novelinhas.json 2>/dev/null || true; } || true
+          git diff --cached --name-status | grep -E '^D[[:space:]]+lista/((epg|novelinhas)\.json|indice-filmes\.txt)$' && { echo "::error::deleção de publicado barrada"; git checkout HEAD -- lista/epg.json lista/novelinhas.json lista/indice-filmes.txt 2>/dev/null || true; } || true
           git diff --cached --quiet || git commit -m "Atualiza lista de canais, guia (EPG) e novelinhas"
           if ! git push "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:${GITHUB_REF_NAME}; then
             # alguém publicou no meio (release/versao.json): rebase e 1 retry
