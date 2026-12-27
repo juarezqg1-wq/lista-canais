@@ -36,12 +36,14 @@ jobs:
           PY
           else
             echo "::warning::epg.json ausente/inválido; restaurando o publicado (lista não bloqueia)"
-            git checkout -- lista/epg.json 2>/dev/null || rm -f lista/epg.json
+            # 1.9.12: NUNCA rm aqui — rm + git add na publicação
+            # deletava o epg publicado se não houvesse o que restaurar
+            git checkout HEAD -- lista/epg.json 2>/dev/null || true
           fi
           # novelinhas.json (frutas): valida e avisa, NUNCA bloqueia
           # a lista/EPG — sem ele o app usa a semente embutida
           if [ -f lista/novelinhas.json ]; then
-            python3 - <<'PY' || { echo "::warning::novelinhas.json inválido; restaurando o publicado"; git checkout -- lista/novelinhas.json 2>/dev/null || rm -f lista/novelinhas.json; }
+            python3 - <<'PY' || { echo "::warning::novelinhas.json inválido; restaurando o publicado"; git checkout HEAD -- lista/novelinhas.json 2>/dev/null || true; }
           import json, re, time
           d = json.load(open('lista/novelinhas.json'))
           items = d.get('items', [])
@@ -63,7 +65,7 @@ jobs:
           PY
           else
             echo "::warning::novelinhas.json ausente; restaurando o publicado"
-            git checkout -- lista/novelinhas.json 2>/dev/null || true
+            git checkout HEAD -- lista/novelinhas.json 2>/dev/null || true
           fi
       - name: Validar versao.json (avisa, não bloqueia a lista)
         run: |
@@ -97,8 +99,15 @@ jobs:
           # token via credential helper (ambiente), nunca no argv/URL
           git config credential.helper '!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f'
           git add lista/saimo-canais.m3u lista/relatorio-celular.txt
-          git add lista/epg.json 2>/dev/null || true
-          git add lista/novelinhas.json 2>/dev/null || true
+          # 1.9.12: epg/novelinhas inválidos ou ausentes NUNCA
+          # deletam o publicado — só entra no commit o arquivo
+          # que existe e validou; ausente restaura do HEAD
+          for f in lista/epg.json lista/novelinhas.json; do
+            if [ -f "$f" ]; then git add "$f";
+            else git checkout HEAD -- "$f" 2>/dev/null || true; fi
+          done
+          # trava final: deleção de epg/novelinhas nunca é commitada
+          git diff --cached --name-status | grep -E '^D[[:space:]]+lista/(epg|novelinhas)\.json$' && { echo "::error::deleção de publicado barrada"; git checkout HEAD -- lista/epg.json lista/novelinhas.json 2>/dev/null || true; } || true
           git diff --cached --quiet || git commit -m "Atualiza lista de canais, guia (EPG) e novelinhas"
           if ! git push "https://github.com/${GITHUB_REPOSITORY}.git" HEAD:${GITHUB_REF_NAME}; then
             # alguém publicou no meio (release/versao.json): rebase e 1 retry
