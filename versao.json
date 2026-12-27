@@ -1,8 +1,8 @@
 {
-  "version": "1.9.17",
-  "notes": "Correções das fotos da TCL (27/12 10:03): abertura Quem está assistindo? cabe inteira na TV (arte e perfis dimensionados pela altura da tela, nada cortado), título da fileira (Doramas) nunca cortado ao rolar com o controle, e canal ao vivo com imagem congelada e só áudio agora é detectado pelo vigia de frames — recarrega o canal uma vez e depois troca pra fonte reserva. Filme e série intactos, ledger inteiro verde.",
-  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.17/JuarezTV-1.9.17.apk",
-  "apkHash": "b1b9f24addd7eaf73a99a163f34ab8bdf92977dd8440ab3fe6df1afe91ab1955",
-  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.17/com.juarez.tv_1.9.17_all.ipk",
-  "ipkHash": "2c52d7447ab85a021538185999652b28b87ce4de964788478f5aff37e5bdc957"
+  "version": "1.9.18",
+  "notes": "Caça preventiva de erros + servidor ocupado: 429 troca de base na hora sem esperar na mesma, procura nunca pula a outra base viva (fim do '0 de 1'/'só tem nessa base' falso), toast compacto que não tampa episódios, Salvar em Ajustes corrigido, Guia sem travar, sync preserva o caminho da lista, telas em TV baixa/celular com foco sempre visível, imagem congelada detectada também em filme/série e rádio protegida. Ledger inteiro verde.",
+  "apkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.18/JuarezTV-1.9.18.apk",
+  "apkHash": "fb00f6189e30010cbb9f8fe8231c9b0a5c52667dc7d8c264df759bf3d3375cc8",
+  "ipkUrl": "https://github.com/juarezqg1-wq/lista-canais/releases/download/v1.9.18/com.juarez.tv_1.9.18_all.ipk",
+  "ipkHash": "66430574dbef2769ae694fdfb25b679c0b7fe62fdf2ccba5311e7725571c473c"
 }
