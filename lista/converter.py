@@ -44,6 +44,30 @@ def norm_name(s):
     s = unicodedata.normalize('NFKD', s or '').encode('ascii', 'ignore').decode()
     return re.sub(r'\s+', ' ', re.sub(r'[^a-z0-9]+', ' ', s.lower())).strip()
 
+# 1.9.27: espelho PRIMEIRO e independente — workflow de
+# 27/12 morreu no DNS dos canais antes do espelho (no fim
+# do script) e ele nunca nasceu (404 no ar, filmes HTTP 0
+# na LG). Falha aqui nao derruba o resto e vice-versa.
+# 1.9.25 (foto TV LG real 27/12 15:46): o Chromium do webOS 4.5
+# nao le o indice no pages.dev (HTTP 0; canais do github.io
+# perfeitos). Espelho do indice no repo (github.io manda
+# Access-Control-Allow-Origin: *), atualizado neste ciclo;
+# falha aqui nao derruba lista/EPG e mantem o espelho anterior.
+try:
+    _idx = fetch_text('https://filmes-saimo.pages.dev/indice.txt',
+                      cap=524288, total_timeout=30)
+    _lines = [l.strip() for l in _idx.splitlines()
+              if l.strip().lower().startswith('http')]
+    if len(_lines) < 2 or not any('/movie/' in l or '/series/' in l
+                                  for l in _lines):
+        raise ValueError('indice sem bases reconheciveis')
+    write_atomic(out_path('indice-filmes.txt'),
+                 '\n'.join(_lines) + '\n')
+    print('indice-filmes.txt:', len(_lines), 'linhas espelhadas')
+except Exception as e:
+    print('::warning::indice-filmes: falhou (espelho anterior '
+          'mantido):', e)
+
 txt = fetch_text('https://canais-saimo.pages.dev/canais.txt')
 
 channels = []
@@ -856,23 +880,3 @@ try:
               len(nov_series), 'séries de', ok_channels, 'canais')
 except Exception as e:
     print('::warning::novelinhas: falhou (lista/EPG seguem):', e)
-
-# 1.9.25 (foto TV LG real 27/12 15:46): o Chromium do webOS 4.5
-# nao le o indice no pages.dev (HTTP 0; canais do github.io
-# perfeitos). Espelho do indice no repo (github.io manda
-# Access-Control-Allow-Origin: *), atualizado neste ciclo;
-# falha aqui nao derruba lista/EPG e mantem o espelho anterior.
-try:
-    _idx = fetch_text('https://filmes-saimo.pages.dev/indice.txt',
-                      cap=524288, total_timeout=30)
-    _lines = [l.strip() for l in _idx.splitlines()
-              if l.strip().lower().startswith('http')]
-    if len(_lines) < 2 or not any('/movie/' in l or '/series/' in l
-                                  for l in _lines):
-        raise ValueError('indice sem bases reconheciveis')
-    write_atomic(out_path('indice-filmes.txt'),
-                 '\n'.join(_lines) + '\n')
-    print('indice-filmes.txt:', len(_lines), 'linhas espelhadas')
-except Exception as e:
-    print('::warning::indice-filmes: falhou (espelho anterior '
-          'mantido):', e)
