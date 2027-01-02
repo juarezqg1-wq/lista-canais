@@ -70,12 +70,22 @@ except Exception as e:
     print('::warning::indice-filmes: falhou (espelho anterior '
           'mantido):', e)
 
-txt = fetch_text('https://canais-saimo.pages.dev/canais.txt')
+# 02/01/2027: fonte de canais fora do ar (HTTP 522 desde 27/12)
+# matava o conversor sem tratamento e congelava TUDO (lista, EPG,
+# novelinhas e espelho). Agora: aviso, lista publicada mantida e
+# os blocos independentes seguem; quando a fonte voltar, o ciclo
+# normal retoma sozinho.
+try:
+    txt = fetch_text('https://canais-saimo.pages.dev/canais.txt')
+except Exception as e:
+    txt = None
+    print('::warning::canais: fonte falhou (%s); lista publicada '
+          'mantida, EPG/novelinhas seguem' % e)
 
 channels = []
 by_norm = {}
 cur = None
-for line in txt.splitlines():
+for line in (txt.splitlines() if txt else []):
     line = line.strip().lstrip('\ufeff')
     if not line or line.startswith('#'):
         continue
@@ -115,6 +125,22 @@ for line in txt.splitlines():
                 and v not in cur['fontes']:
             # fonte com credencial embutida (user:pass@) não publica
             cur['fontes'].append(v)
+
+
+if txt is None:
+    # nomes da lista publicada: o EPG casa guia pelos nomes mesmo
+    # sem fonte nova (fontes vazias: nada aqui reescreve a lista)
+    try:
+        with open(out_path('saimo-canais.m3u'), encoding='utf-8') as _f:
+            for _line in _f:
+                if _line.startswith('#EXTINF'):
+                    _name = _line.rsplit(',', 1)[-1].strip()
+                    if _name:
+                        channels.append({'name': _name, 'logo': '',
+                                         'cat': '', 'fontes': []})
+    except Exception:
+        pass
+    print('canais: usando %d nomes da lista publicada' % len(channels))
 
 
 def is_txt_source(f):
@@ -331,37 +357,40 @@ if not allow_shrink:
                         % (host_overlap * 100))
 if prev_canais and n_canais < prev_canais * 0.5 and not allow_shrink:
     problems.append('queda >50%% vs anterior (%d)' % prev_canais)
-if problems:
+if txt is not None and problems:
     print('ABORTADO: %s; lista publicada mantida.'
           % '; '.join(problems))
-    sys.exit(1)
+    print('::warning::canais: lista nova barrada pela trava; '
+          'publicada mantida, EPG/novelinhas seguem')
+    txt = None
 
-write_atomic(out_path('saimo-canais.m3u'), '\n'.join(out) + '\n')
-print(n_canais, 'canais,', n_fontes, 'fontes')
+if txt is not None:
+    write_atomic(out_path('saimo-canais.m3u'), '\n'.join(out) + '\n')
+    print(n_canais, 'canais,', n_fontes, 'fontes')
 
-# Relatório permanente do celular: canais só-http (mixed content na
-# página https do preview; na TV tocam) e reservas extras aplicadas.
-# Codec HEVC não dá pra sondar aqui sem ffprobe — a auditoria completa
-# (codec de todas as fontes) é lista/auditar_celular.py, rodada manual.
-so_http, com_extra = [], []
-for c in channels:
-    fontes = ordered_fontes(c['fontes'])
-    if not fontes:
-        continue
-    extras = EXTRA_BY_NORM.get(norm_name(c['name']), [])
-    if extras:
-        com_extra.append(c['name'].strip())
-    if not any(f.startswith('https://') for f in fontes + extras):
-        so_http.append(c['name'].strip())
-rel = ['Relatório celular (gerado pelo conversor)',
-       '%d canais, %d fontes' % (n_canais, n_fontes),
-       'Reservas extras H.264 aplicadas: %s' % (', '.join(com_extra) or '-'),
-       'Canais só-http (%d) — no celular bloqueados (mixed content), '
-       'na TV tocam:' % len(so_http)]
-rel += ['- ' + n for n in so_http]
-write_atomic(out_path('relatorio-celular.txt'), '\n'.join(rel) + '\n')
-print('relatorio-celular.txt:', len(so_http), 'só-http,',
-      len(com_extra), 'com reserva extra')
+    # Relatório permanente do celular: canais só-http (mixed content na
+    # página https do preview; na TV tocam) e reservas extras aplicadas.
+    # Codec HEVC não dá pra sondar aqui sem ffprobe — a auditoria completa
+    # (codec de todas as fontes) é lista/auditar_celular.py, rodada manual.
+    so_http, com_extra = [], []
+    for c in channels:
+        fontes = ordered_fontes(c['fontes'])
+        if not fontes:
+            continue
+        extras = EXTRA_BY_NORM.get(norm_name(c['name']), [])
+        if extras:
+            com_extra.append(c['name'].strip())
+        if not any(f.startswith('https://') for f in fontes + extras):
+            so_http.append(c['name'].strip())
+    rel = ['Relatório celular (gerado pelo conversor)',
+           '%d canais, %d fontes' % (n_canais, n_fontes),
+           'Reservas extras H.264 aplicadas: %s' % (', '.join(com_extra) or '-'),
+           'Canais só-http (%d) — no celular bloqueados (mixed content), '
+           'na TV tocam:' % len(so_http)]
+    rel += ['- ' + n for n in so_http]
+    write_atomic(out_path('relatorio-celular.txt'), '\n'.join(rel) + '\n')
+    print('relatorio-celular.txt:', len(so_http), 'só-http,',
+          len(com_extra), 'com reserva extra')
 
 # ---- EPG compacto (epg.json) ----
 # Os feeds XMLTV do guia.txt têm 47-58 MB: inviáveis de baixar/parsear
