@@ -1,10 +1,10 @@
 {
- "generated": 1798893462,
- "total": 527,
- "respondendo": 439,
+ "generated": 1798896455,
+ "total": 525,
+ "respondendo": 434,
  "so_reserva": 2,
- "morto": 27,
- "inconclusivo": 59,
+ "morto": 29,
+ "inconclusivo": 60,
  "nomes_so_reserva": [
   "Canal do Boi",
   "Cartoonito"
@@ -16,10 +16,10 @@
   "24H Os Simpsons",
   "24H Pica Pau",
   "24H Todo Mundo Odeia o Cris",
+  "Classique TV",
   "ESPN 3",
   "ESPN 4",
   "GE TV",
-  "Gospel Cartoon",
   "MAX 01",
   "MTV",
   "PT - A Bola",
@@ -36,10 +36,13 @@
   "PT - Sporttv 6",
   "PT - Sporttv 7",
   "SportyNet+ 2",
-  "SportyNet+ 3"
+  "SportyNet+ 3",
+  "TCM 10 HD",
+  "TV Aldeia"
  ],
  "nomes_inconclusivo": [
   "Blits TV",
+  "Discovery Kids Latin America Brazil",
   "Globo Araxá MG",
   "Globo Integração Divinópolis",
   "Globo Inter TV dos Vales",
