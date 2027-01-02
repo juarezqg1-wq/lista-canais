@@ -1,13 +1,14 @@
 {
- "generated": 1798896455,
- "total": 525,
- "respondendo": 434,
- "so_reserva": 2,
- "morto": 29,
- "inconclusivo": 60,
+ "generated": 1798896804,
+ "total": 532,
+ "respondendo": 440,
+ "so_reserva": 3,
+ "morto": 27,
+ "inconclusivo": 62,
  "nomes_so_reserva": [
   "Canal do Boi",
-  "Cartoonito"
+  "Cartoonito",
+  "TV Gazeta"
  ],
  "nomes_morto": [
   "24H Chaves",
@@ -16,7 +17,6 @@
   "24H Os Simpsons",
   "24H Pica Pau",
   "24H Todo Mundo Odeia o Cris",
-  "Classique TV",
   "ESPN 3",
   "ESPN 4",
   "GE TV",
@@ -37,12 +37,12 @@
   "PT - Sporttv 7",
   "SportyNet+ 2",
   "SportyNet+ 3",
-  "TCM 10 HD",
-  "TV Aldeia"
+  "TV Sao Raimundo"
  ],
  "nomes_inconclusivo": [
   "Blits TV",
-  "Discovery Kids Latin America Brazil",
+  "ESPN",
+  "ESPN 6",
   "Globo Araxá MG",
   "Globo Integração Divinópolis",
   "Globo Inter TV dos Vales",
@@ -79,6 +79,7 @@
   "Globo TV Vanguarda Taubate",
   "Globo Verdes Mares Cariri",
   "HTO Filmes",
+  "Leo & Lully TV",
   "Record Bauru",
   "Record Belém",
   "Record Cabralia",
