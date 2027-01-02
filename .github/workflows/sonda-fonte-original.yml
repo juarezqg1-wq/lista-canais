@@ -1,0 +1,42 @@
+name: Sonda da fonte original (1h)
+# Decisao do Juarez 02/01/2027: detectar a volta da fonte original
+# em ~1h (antes: ate 6h) e disparar o ciclo principal so na
+# transicao fora -> dentro. Enquanto fora: sem commit e sem spam.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: sonda-fonte-original
+  cancel-in-progress: false
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Restaurar estado anterior da sonda
+        uses: actions/cache/restore@v4
+        with:
+          path: .sonda-estado
+          key: sonda-fonte-estado-${{ github.run_id }}
+          restore-keys: |
+            sonda-fonte-estado-
+      - id: sonda
+        run: python3 lista/sonda_fonte.py .sonda-estado
+      - name: Salvar estado da sonda
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .sonda-estado
+          key: sonda-fonte-estado-${{ github.run_id }}
+      - name: Fonte voltou - disparar ciclo principal
+        if: steps.sonda.outputs.dispatch == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run atualizar-lista.yml --ref "${GITHUB_REF_NAME}"
