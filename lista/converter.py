@@ -392,6 +392,271 @@ if txt is not None:
     print('relatorio-celular.txt:', len(so_http), 'só-http,',
           len(com_extra), 'com reserva extra')
 
+# ---- Canais abertos gratuitos: ADICIONA sem apagar a atual ----
+# Ordem do Juarez 02/01/2027: "apenas adiciona lista sem apagar a
+# atual / pode voltar elas". Fontes abertas ja conhecidas do
+# projeto (as mesmas da secao Canais gratuitos do aplicativo,
+# recorte Brasil: iptv-com, Free-TV Brasil, IPTV-org Brasil). So entra canal NOVO e VIVO na sonda,
+# em categoria propria no fim da lista; os canais atuais ficam
+# byte a byte (nome, fonte, ordem, categoria). Rodada seguinte
+# remove so as adicoes anteriores desta categoria e readiciona
+# frescas (sem duplicar, sem crescer sem fim). Fonte aberta fora
+# ou adicao falhando: lista publicada mantida, ciclo segue.
+try:
+    if os.environ.get('JTV_SKIP_ABERTOS'):
+        raise RuntimeError('pulado (JTV_SKIP_ABERTOS)')
+    if os.environ.get('JTV_ABERTOS_FAIL'):
+        raise RuntimeError('falha simulada (JTV_ABERTOS_FAIL)')
+    import concurrent.futures as _cf2
+    import socket as _socket2
+    import urllib.error as _uerr2
+    from urllib.parse import unquote as _unquote2
+    from urllib.parse import urljoin as _urljoin2
+
+    _ABERTOS_SOURCES = [
+        'https://github.com/iptv-com/iptv/raw/refs/heads/main/lists/brazil.m3u',
+        'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_brazil.m3u8',
+        'https://iptv-org.github.io/iptv/countries/br.m3u',
+    ]
+    _ABERTOS_CAP = 300  # teto saneado de adicoes por rodada
+    _ABERTOS_CAT = 'Canais abertos'
+
+    def _ab_norm(s):
+        # mesmo espirito do aplicativo: sem acento/caixa e sem
+        # sufixo de qualidade/(1080p)/[Not 24/7] na comparacao
+        s = re.sub(r'\[[^\]]*\]', ' ', s or '')
+        s = re.sub(r'\([^)]*\)', ' ', s)
+        n = norm_name(s)
+        n = re.sub(r'\b(hd|fhd|uhd|4k|sd|1080p|720p|480p|360p)\b',
+                   ' ', n)
+        return re.sub(r'\s+', ' ', n).strip()
+
+    def _ab_clean_name(s):
+        s = re.sub(r'\[[^\]]*\]', ' ', s or '')
+        s = re.sub(r'\(\d{3,4}p\)', ' ', s, flags=re.I)
+        return re.sub(r'\s+', ' ', s).strip(' -')
+
+    def _ab_fetch_head(url, cap=65536, timeout=6):
+        req = urllib.request.Request(url, headers={
+            'User-Agent': 'Mozilla/5.0',
+            'Range': 'bytes=0-%d' % (cap - 1)})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.status, (resp.headers.get('Content-Type') or ''), \
+                resp.read(cap), resp.geturl()
+
+    def _ab_probe(url):
+        # vivo somente com manifest/segmento respondendo; 403 e
+        # qualquer duvida = nao entra (inconclusivo nao vira novo)
+        try:
+            status, ctype, body, final = _ab_fetch_head(url)
+        except Exception:
+            return False
+        if status not in (200, 206):
+            return False
+        text = body.decode('utf-8', 'replace')
+        low = text.lower()
+        if '<mpd' in low or 'dash+xml' in ctype.lower():
+            return True
+        if '#extm3u' in low:
+            seg = None
+            for ln in text.splitlines():
+                ln = ln.strip()
+                if ln and not ln.startswith('#'):
+                    seg = ln
+                    break
+            if not seg:
+                return False
+            try:
+                s2, _c, _b, _f = _ab_fetch_head(
+                    _urljoin2(final, seg), cap=8192)
+                return s2 in (200, 206)
+            except Exception:
+                return False
+        if ('video' in ctype.lower() or 'mpegurl' in ctype.lower()
+                or 'octet-stream' in ctype.lower()):
+            return len(body) > 1024
+        return False
+
+    # base publicada: linhas atuais preservadas byte a byte,
+    # menos adicoes anteriores desta categoria (refresh)
+    with open(out_path('saimo-canais.m3u'), encoding='utf-8') as _f:
+        _raw_lines = _f.read().splitlines()
+    _base_lines, _base_names, _base_urls = [], set(), set()
+    _prev_added = 0
+    _i = 0
+    while _i < len(_raw_lines):
+        _line = _raw_lines[_i]
+        if _line.startswith('#EXTINF'):
+            _url = (_raw_lines[_i + 1].strip()
+                    if _i + 1 < len(_raw_lines) else '')
+            _name = _line.rsplit(',', 1)[-1].strip()
+            _mcat = re.search(r'group-title="([^"]*)"', _line)
+            if _mcat and _mcat.group(1) == _ABERTOS_CAT:
+                _prev_added += 1
+                _i += 2
+                continue
+            _base_lines += [_line, _url]
+            _base_names.add(_ab_norm(_name))
+            if _url:
+                _base_urls.add(_url)
+            _mfb = re.search(r'x-fallback="([^"]*)"', _line)
+            if _mfb:
+                for _u in _mfb.group(1).split('|'):
+                    if _u:
+                        _base_urls.add(_unquote2(_u))
+            _i += 2
+        else:
+            if _line.strip():
+                _base_lines.append(_line)
+            _i += 1
+    _n_base = sum(1 for l in _base_lines if l.startswith('#EXTINF'))
+    if _n_base < 392:
+        raise RuntimeError('base com %d canais (< 392): adicao '
+                           'barrada, lista mantida' % _n_base)
+
+    # candidatas das fontes abertas, dedupe nome/endereco
+    _cand = {}
+    _exist = {}
+    _src_ok = 0
+    for _src in _ABERTOS_SOURCES:
+        try:
+            _txt = fetch_text(_src, cap=8_000_000, total_timeout=45)
+        except Exception as e:
+            print('::warning::canais-abertos: fonte aberta falhou '
+                  '(segue com as outras):', e)
+            continue
+        _src_ok += 1
+        _cur_name, _cur_logo = None, ''
+        for _line in _txt.splitlines():
+            _line = _line.strip()
+            if _line.startswith('#EXTINF'):
+                _cur_name = _ab_clean_name(
+                    _line.rsplit(',', 1)[-1].strip())
+                _mlogo = re.search(r'tvg-logo="([^"]*)"', _line)
+                _cur_logo = _mlogo.group(1) if _mlogo else ''
+                if not re.match(r"https?://[^\s\"']+$", _cur_logo):
+                    _cur_logo = ''
+            elif _line.startswith('http') and _cur_name:
+                _url = _line.split()[0]
+                if re.match(r'https?://[^/]*@', _url):
+                    _cur_name = None
+                    continue  # credencial embutida nao publica
+                _norm = _ab_norm(_cur_name)
+                if _norm and _url not in _base_urls:
+                    _dest = _exist if _norm in _base_names else _cand
+                    _e = _dest.setdefault(
+                        _norm, {'name': _cur_name, 'logo': _cur_logo,
+                                'fontes': []})
+                    if _url not in _e['fontes'] and len(_e['fontes']) < 3:
+                        _e['fontes'].append(_url)
+                    if not _e['logo'] and _cur_logo:
+                        _e['logo'] = _cur_logo
+                _cur_name = None
+    if not _src_ok:
+        raise RuntimeError('nenhuma fonte aberta respondeu; '
+                           'lista mantida')
+
+    # sonda: so entra quem responder (todas as fontes candidatas)
+    _all_urls = []
+    for _e in list(_cand.values()) + list(_exist.values()):
+        for _u in _e['fontes']:
+            if _u not in _all_urls:
+                _all_urls.append(_u)
+    _alive = {}
+    with _cf2.ThreadPoolExecutor(max_workers=24) as _pool:
+        _futs = {_pool.submit(_ab_probe, u): u for u in _all_urls}
+        for _fut in _cf2.as_completed(_futs, timeout=320):
+            try:
+                _alive[_futs[_fut]] = bool(_fut.result())
+            except Exception:
+                _alive[_futs[_fut]] = False
+
+    _added = []
+    for _norm in sorted(_cand):
+        _e = _cand[_norm]
+        _live = [u for u in _e['fontes'] if _alive.get(u)]
+        if not _live:
+            continue
+        _added.append((_e['name'], _e['logo'], _live))
+        if len(_added) >= _ABERTOS_CAP:
+            break
+    # equivalentes vivos p/ mortos/inconclusivos da ultima sonda:
+    # entram como x-fallback, principal e ordem intocadas
+    _fb_names = []
+    try:
+        import json as _json2
+        with open(out_path('saude-canais.json'), encoding='utf-8') as _f:
+            _saude = _json2.load(_f)
+        _alvos = {_ab_norm(n) for n in
+                  _saude.get('nomes_morto', [])
+                  + _saude.get('nomes_inconclusivo', [])}
+    except Exception:
+        _alvos = set()
+    _fb_by_norm = {}
+    for _norm, _e in _exist.items():
+        if _norm not in _alvos:
+            continue
+        _live = [u for u in _e['fontes'] if _alive.get(u)]
+        if _live:
+            _fb_by_norm[_norm] = _live[:2]
+    if _fb_by_norm:
+        _new_base = []
+        for _line in _base_lines:
+            if _line.startswith('#EXTINF'):
+                _norm = _ab_norm(_line.rsplit(',', 1)[-1].strip())
+                _live = _fb_by_norm.get(_norm)
+                if _live:
+                    _mfb = re.search(r'x-fallback="([^"]*)"', _line)
+                    _cur_fb = ([_unquote2(u)
+                                for u in _mfb.group(1).split('|') if u]
+                               if _mfb else [])
+                    _merged = _cur_fb + [u for u in _live
+                                         if u not in _cur_fb]
+                    _fb_attr = ' x-fallback="%s"' % '|'.join(
+                        quote(u, safe='') for u in _merged)
+                    if _mfb:
+                        _line = _line[:_mfb.start()] + _fb_attr.strip() \
+                            + _line[_mfb.end():]
+                        _line = _line.replace(
+                            'x-fallback', ' x-fallback', 1) \
+                            if ' x-fallback' not in _line else _line
+                    else:
+                        _head, _nome = _line.rsplit(',', 1)
+                        _line = _head + _fb_attr + ',' + _nome
+                    _fb_names.append(_line.rsplit(',', 1)[-1].strip())
+            _new_base.append(_line)
+        _base_lines = _new_base
+    print('canais-abertos: %d mortos/inconclusivos com equivalente '
+          'vivo nas fontes abertas (x-fallback): %s'
+          % (len(_fb_names), ', '.join(sorted(_fb_names)) or '-'))
+    if not _added and not _prev_added and not _fb_names:
+        print('canais-abertos: nenhum novo vivo; lista mantida '
+              '(%d canais)' % _n_base)
+    else:
+        _out = list(_base_lines)
+        for _name, _logo, _live in _added:
+            _logo_attr = (' tvg-logo="%s"' % attr(_logo)) if _logo else ''
+            _fb = ''
+            if len(_live) > 1:
+                _fb = ' x-fallback="%s"' % '|'.join(
+                    quote(u, safe='') for u in _live[1:])
+            _nome = re.sub(r'["\r\n]+', ' ', _name).replace(
+                ',', ' -').strip()
+            _out.append('#EXTINF:-1%s group-title="%s"%s,%s'
+                        % (_logo_attr, _ABERTOS_CAT, _fb, _nome))
+            _out.append(_live[0])
+        if len(_added) + _n_base < 392:
+            raise RuntimeError('total abaixo de 392: lista mantida')
+        write_atomic(out_path('saimo-canais.m3u'),
+                     '\n'.join(_out) + '\n')
+        print('canais-abertos: %d atuais intactos + %d novos vivos '
+              'adicionados = %d canais (fontes abertas ok: %d/%d)'
+              % (_n_base, len(_added), _n_base + len(_added),
+                 _src_ok, len(_ABERTOS_SOURCES)))
+except Exception as e:
+    print('::warning::canais-abertos: adicao falhou (lista '
+          'publicada mantida, ciclo segue):', e)
+
 # ---- EPG compacto (epg.json) ----
 # Os feeds XMLTV do guia.txt têm 47-58 MB: inviáveis de baixar/parsear
 # na TV. O conversor (rodando no GitHub Actions) extrai só os canais da
