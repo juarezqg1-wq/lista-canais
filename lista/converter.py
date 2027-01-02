@@ -407,15 +407,50 @@ def norm(s):
 try:
     if os.environ.get('JTV_SKIP_EPG'):
         raise RuntimeError('pulado (JTV_SKIP_EPG)')
-    guia = fetch_text('https://canais-saimo.pages.dev/guia.txt')
-    alias, feeds = {}, []
-    for line in guia.splitlines():
-        parts = line.split('\t')
-        if len(parts) == 3 and parts[0] == 'alias':
-            alias[norm(parts[1])] = norm(parts[2])
-        elif len(parts) == 3 and parts[0] in ('feed', 'pluto') \
-                and re.match(r"https?://[^\s\"']+$", parts[2].strip()):
-            feeds.append(parts[2].strip())
+    # Rota do guia: origem primeiro; se ela cair (HTTP 522 desde
+    # 27/12/2026), reserva publica BrazilTVEPG (feeds XMLTV abertos,
+    # atualizados 5x/dia) casa por nome e mantem o guia vivo. As
+    # travas anti-guia-magro abaixo valem igual pras duas rotas:
+    # reserva fraca nao sobrescreve o epg.json publicado.
+    # JTV_EPG_GUIA_URL / JTV_EPG_RESERVA_URLS: so p/ teste local.
+    alias, feeds, epg_route = {}, [], 'origem'
+    try:
+        guia = fetch_text(os.environ.get(
+            'JTV_EPG_GUIA_URL',
+            'https://canais-saimo.pages.dev/guia.txt'))
+        for line in guia.splitlines():
+            parts = line.split('\t')
+            if len(parts) == 3 and parts[0] == 'alias':
+                alias[norm(parts[1])] = norm(parts[2])
+            elif len(parts) == 3 and parts[0] in ('feed', 'pluto') \
+                    and re.match(r"https?://[^\s\"']+$", parts[2].strip()):
+                feeds.append(parts[2].strip())
+        if not feeds:
+            raise ValueError('guia da origem sem feeds')
+    except Exception as e:
+        print('::warning::epg: guia da origem falhou (%s); '
+              'tentando reserva BrazilTVEPG' % e)
+        epg_route = 'reserva BrazilTVEPG'
+        _reserva = os.environ.get('JTV_EPG_RESERVA_URLS')
+        feeds = ([u.strip() for u in _reserva.split(',') if u.strip()]
+                 if _reserva else [
+            'https://raw.githubusercontent.com/limaalef/BrazilTVEPG'
+            '/main/claro.xml',
+            'https://raw.githubusercontent.com/limaalef/BrazilTVEPG'
+            '/main/vivoplay.xml',
+            'https://raw.githubusercontent.com/limaalef/BrazilTVEPG'
+            '/main/globo.xml',
+            'https://raw.githubusercontent.com/limaalef/BrazilTVEPG'
+            '/main/epg.xml',
+        ])
+        # aliases minimos e seguros (nome na nossa lista -> nome no
+        # feed reserva); grade nacional nunca casa canal regional
+        alias = {
+            'record sp': 'record sao paulo',
+            'band news': 'bandnews',
+            'globonews': 'globo news',
+        }
+    print('epg: rota do guia:', epg_route)
     wanted = {}
     for c in channels:
         n = norm(c['name'])
@@ -607,7 +642,8 @@ try:
         write_atomic(out_path('epg.json'), json.dumps(
             {'generated': int(now), 'channels': epg},
             ensure_ascii=False, separators=(',', ':')))
-        print('epg.json:', len(epg), 'canais com guia de', len(channels))
+        print('epg.json:', len(epg), 'canais com guia de', len(channels),
+              '(rota:', epg_route + ')')
 except Exception as e:
     print('::warning::epg: falhou (lista segue sem guia novo):', e)
     try:
