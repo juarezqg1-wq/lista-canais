@@ -107,7 +107,7 @@ jobs:
           # 1.9.12: epg/novelinhas inválidos ou ausentes NUNCA
           # deletam o publicado — só entra no commit o arquivo
           # que existe e validou; ausente restaura do HEAD
-          for f in lista/epg.json lista/novelinhas.json lista/indice-filmes.txt; do
+          for f in lista/epg.json lista/novelinhas.json lista/indice-filmes.txt lista/saude-canais.json; do
             if [ -f "$f" ]; then git add "$f";
             else git checkout HEAD -- "$f" 2>/dev/null || true; fi
           done
