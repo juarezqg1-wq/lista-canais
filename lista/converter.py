@@ -449,6 +449,10 @@ try:
             'record sp': 'record sao paulo',
             'band news': 'bandnews',
             'globonews': 'globo news',
+            # grade local SP real nos feeds (medido 02/01/2027);
+            # regional alem de SP nao existe em fonte aberta
+            'band sp': 'band sp local',
+            'sbt sp': 'sbt sao paulo',
         }
     print('epg: rota do guia:', epg_route)
     wanted = {}
@@ -947,3 +951,149 @@ try:
               len(nov_series), 'séries de', ok_channels, 'canais')
 except Exception as e:
     print('::warning::novelinhas: falhou (lista/EPG seguem):', e)
+
+# ---- Sonda de saude dos canais (saude-canais.json) ----
+# Missao 02/01/2027: medir toda rodada quantos canais respondem,
+# sem podar/promover nada (so medir e registrar). 403/timeout =
+# inconclusivo, NUNCA morto. Falha da sonda vira aviso e nao
+# derruba lista/EPG/novelinhas. Relatorio sem enderecos.
+try:
+    if os.environ.get('JTV_SKIP_SAUDE'):
+        raise RuntimeError('pulado (JTV_SKIP_SAUDE)')
+    if os.environ.get('JTV_SAUDE_FAIL'):
+        raise RuntimeError('falha simulada (JTV_SAUDE_FAIL)')
+    import concurrent.futures as _cf
+    import socket as _socket
+    import urllib.error as _uerr
+    from urllib.parse import unquote as _unquote, urljoin as _urljoin
+
+    def _parse_published():
+        chans, name, fallbacks = [], None, []
+        with open(out_path('saimo-canais.m3u'), encoding='utf-8') as f:
+            for line in f:
+                line = line.strip()
+                if line.startswith('#EXTINF'):
+                    name = line.rsplit(',', 1)[-1].strip()
+                    m = re.search(r'x-fallback="([^"]*)"', line)
+                    fallbacks = ([_unquote(u) for u in m.group(1).split('|') if u]
+                                 if m else [])
+                elif line.startswith('http') and name:
+                    chans.append({'name': name,
+                                  'fontes': [line] + fallbacks})
+                    name, fallbacks = None, []
+        return chans
+
+    def _fetch_head(url, cap=65536, timeout=6):
+        req = urllib.request.Request(url, headers={
+            'User-Agent': 'Mozilla/5.0', 'Range': 'bytes=0-%d' % (cap - 1)})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.status, (resp.headers.get('Content-Type') or ''), \
+                resp.read(cap), resp.geturl()
+
+    def _probe_source(url):
+        # vivo | morto | inconclusivo
+        try:
+            status, ctype, body, final = _fetch_head(url)
+        except _uerr.HTTPError as e:
+            return 'morto' if e.code in (404, 410) else 'inconclusivo'
+        except _uerr.URLError as e:
+            if isinstance(getattr(e, 'reason', None), _socket.gaierror):
+                return 'morto'  # DNS nao resolve
+            return 'inconclusivo'
+        except Exception:
+            return 'inconclusivo'
+        if status in (404, 410):
+            return 'morto'
+        if status != 200 and status != 206:
+            return 'inconclusivo'
+        text = body.decode('utf-8', 'replace')
+        low = text.lower()
+        is_hls = '#extm3u' in low
+        is_dash = '<mpd' in low or 'dash+xml' in ctype.lower()
+        if is_dash:
+            return 'vivo'
+        if is_hls:
+            # primeiro segmento/variante: 404 = playlist oca (morto);
+            # outra falha nao condena (pode ser rede/geo)
+            seg = None
+            for ln in text.splitlines():
+                ln = ln.strip()
+                if ln and not ln.startswith('#'):
+                    seg = ln
+                    break
+            if not seg:
+                return 'morto'  # playlist sem segmento = arquivo de erro
+            try:
+                s2, _c2, _b2, _f2 = _fetch_head(_urljoin(final, seg),
+                                                cap=8192, timeout=6)
+                if s2 in (404, 410):
+                    return 'morto'
+            except _uerr.HTTPError as e:
+                if e.code in (404, 410):
+                    return 'morto'
+            except Exception:
+                pass
+            return 'vivo'
+        if 'video' in ctype.lower() or 'mpegurl' in ctype.lower() \
+                or 'octet-stream' in ctype.lower():
+            # stream direto sem manifest legivel no trecho lido
+            return 'vivo' if len(body) > 1024 else 'inconclusivo'
+        # 200 mas corpo e pagina/texto de erro, nao video nem playlist
+        if len(body) < 4096 and ('error' in low or 'not found' in low
+                                 or '<html' in low):
+            return 'morto'
+        return 'inconclusivo'
+
+    _chans = _parse_published()
+    _urls = []
+    for _c in _chans:
+        for _u in _c['fontes']:
+            if _u not in _urls:
+                _urls.append(_u)
+    _results = {}
+    _deadline = time.time() + 300
+    with _cf.ThreadPoolExecutor(max_workers=24) as _pool:
+        _futs = {_pool.submit(_probe_source, u): u for u in _urls}
+        for _fut in _cf.as_completed(_futs, timeout=320):
+            try:
+                _results[_futs[_fut]] = _fut.result()
+            except Exception:
+                _results[_futs[_fut]] = 'inconclusivo'
+            if time.time() > _deadline:
+                break
+    _classes = {'respondendo': [], 'so_reserva': [],
+                'morto': [], 'inconclusivo': []}
+    for _c in _chans:
+        _states = [_results.get(u, 'inconclusivo') for u in _c['fontes']]
+        if _states and _states[0] == 'vivo':
+            _classes['respondendo'].append(_c['name'])
+        elif 'vivo' in _states:
+            _classes['so_reserva'].append(_c['name'])
+        elif _states and all(s == 'morto' for s in _states):
+            _classes['morto'].append(_c['name'])
+        else:
+            _classes['inconclusivo'].append(_c['name'])
+    _report = {
+        'generated': int(time.time()),
+        'total': len(_chans),
+        'respondendo': len(_classes['respondendo']),
+        'so_reserva': len(_classes['so_reserva']),
+        'morto': len(_classes['morto']),
+        'inconclusivo': len(_classes['inconclusivo']),
+        'nomes_so_reserva': sorted(_classes['so_reserva']),
+        'nomes_morto': sorted(_classes['morto']),
+        'nomes_inconclusivo': sorted(_classes['inconclusivo']),
+        'nota': 'sonda da maquina da automacao; 403/timeout = '
+                'inconclusivo (pode abrir na rede do usuario), '
+                'nunca poda; poda/promocao so com morto definitivo '
+                'em 2 rodadas seguidas e decisao registrada',
+    }
+    write_atomic(out_path('saude-canais.json'), json.dumps(
+        _report, ensure_ascii=False, indent=1))
+    print('saude-canais.json: %d canais, %d respondendo, %d so '
+          'reserva, %d mortos, %d inconclusivos'
+          % (_report['total'], _report['respondendo'],
+             _report['so_reserva'], _report['morto'],
+             _report['inconclusivo']))
+except Exception as e:
+    print('::warning::saude-canais: sonda falhou (ciclo segue):', e)
