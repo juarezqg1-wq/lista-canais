@@ -1,15 +1,13 @@
 {
- "generated": 1798892902,
- "total": 392,
- "respondendo": 302,
- "so_reserva": 4,
- "morto": 26,
- "inconclusivo": 60,
+ "generated": 1798893462,
+ "total": 527,
+ "respondendo": 439,
+ "so_reserva": 2,
+ "morto": 27,
+ "inconclusivo": 59,
  "nomes_so_reserva": [
   "Canal do Boi",
-  "Cartoonito",
-  "RIT",
-  "TV Gazeta"
+  "Cartoonito"
  ],
  "nomes_morto": [
   "24H Chaves",
@@ -21,6 +19,7 @@
   "ESPN 3",
   "ESPN 4",
   "GE TV",
+  "Gospel Cartoon",
   "MAX 01",
   "MTV",
   "PT - A Bola",
@@ -40,7 +39,6 @@
   "SportyNet+ 3"
  ],
  "nomes_inconclusivo": [
-  "Band",
   "Blits TV",
   "Globo Araxá MG",
   "Globo Integração Divinópolis",
