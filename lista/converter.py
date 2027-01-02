@@ -497,6 +497,7 @@ try:
         _raw_lines = _f.read().splitlines()
     _base_lines, _base_names, _base_urls = [], set(), set()
     _prev_added = 0
+    _prev_lines = []  # adicoes anteriores (preserva se fonte cair)
     _i = 0
     while _i < len(_raw_lines):
         _line = _raw_lines[_i]
@@ -507,6 +508,7 @@ try:
             _mcat = re.search(r'group-title="([^"]*)"', _line)
             if _mcat and _mcat.group(1) == _ABERTOS_CAT:
                 _prev_added += 1
+                _prev_lines.append((_ab_norm(_name), _line, _url))
                 _i += 2
                 continue
             _base_lines += [_line, _url]
@@ -654,6 +656,22 @@ try:
                     _fb_names.append(_line.rsplit(',', 1)[-1].strip())
             _new_base.append(_line)
         _base_lines = _new_base
+    # fonte aberta fora numa rodada nao apaga abertos ja publicados:
+    # se alguma fonte falhou e o total cairia, preserva as adicoes
+    # anteriores nao redescobertas (proxima rodada refresca normal)
+    _preserved = []
+    if _src_ok < len(_ABERTOS_SOURCES) and len(_added) < _prev_added:
+        _added_norms = {_ab_norm(_n) for _n, _l, _live in _added}
+        for _pn, _pline, _purl in _prev_lines:
+            if _pn in _added_norms or _pn in _base_names:
+                continue
+            if len(_added) + len(_preserved) >= _ABERTOS_CAP:
+                break
+            _preserved.append((_pline, _purl))
+            _added_norms.add(_pn)
+        if _preserved:
+            print('canais-abertos: %d adicoes anteriores preservadas '
+                  '(fonte aberta fora nesta rodada)' % len(_preserved))
     print('canais-abertos: %d mortos/inconclusivos com equivalente '
           'vivo nas fontes abertas (x-fallback): %s'
           % (len(_fb_names), ', '.join(sorted(_fb_names)) or '-'))
@@ -673,13 +691,17 @@ try:
             _out.append('#EXTINF:-1%s group-title="%s"%s,%s'
                         % (_logo_attr, _ABERTOS_CAT, _fb, _nome))
             _out.append(_live[0])
-        if len(_added) + _n_base < 392:
+        for _pline, _purl in _preserved:
+            _out.append(_pline)
+            _out.append(_purl)
+        if len(_added) + len(_preserved) + _n_base < 392:
             raise RuntimeError('total abaixo de 392: lista mantida')
         write_atomic(out_path('saimo-canais.m3u'),
                      '\n'.join(_out) + '\n')
         print('canais-abertos: %d atuais intactos + %d novos vivos '
               'adicionados = %d canais (fontes abertas ok: %d/%d)'
-              % (_n_base, len(_added), _n_base + len(_added),
+              % (_n_base, len(_added) + len(_preserved),
+                 _n_base + len(_added) + len(_preserved),
                  _src_ok, len(_ABERTOS_SOURCES)))
 except Exception as e:
     print('::warning::canais-abertos: adicao falhou (lista '
@@ -914,6 +936,316 @@ try:
             # feed ruim nao derruba os outros nem o ja coletado
             print('epg: parse falhou num feed (seguindo):', feed, e)
         print('epg: feed', feed, '-> canais casados', len(epg))
+    # ---- EPG regional Claro por localizacao (decisao do Juarez
+    # 02/01/2027, ciente da ressalva: dado da operadora sem licenca
+    # de reuso escrita, mesma classe do claro.xml ja em uso) ----
+    # Soma afiliada a afiliada SOMENTE canal ainda sem guia.
+    # Candidato so entra com programas futuros e sem marcador de
+    # outra praca nos titulos (ex.: MT1 fora do MT, RJ1 fora do RJ):
+    # grade nacional/capital nunca vira regional por chute.
+    # Falha aqui vira aviso e nao derruba guia/ciclo.
+    try:
+        if os.environ.get('JTV_EPG_REGIONAL_FAIL'):
+            raise RuntimeError('falha simulada (JTV_EPG_REGIONAL_FAIL)')
+        import http.client as _httpc
+        from urllib.parse import urlencode as _urlencode
+        _REGIONAL = [
+            ('band amazonas', '146', 'AM', 'manaus'), ('band bahia', '91', 'BA', 'salvador'), ('band campinas', '11', 'SP', 'campinas'),
+            ('band mg', '23', 'MG', 'belo horizonte'), ('band presidente prudente', '346', 'SP', 'presidente prudente'), ('band rj', '22', 'RJ', 'rio de janeiro'),
+            ('band rn', '265', 'RN', 'natal'), ('band rs', '46', 'RS', 'porto alegre'), ('band tribuna recife', '27', 'PE', 'recife'),
+            ('globo am', '146', 'AM', 'manaus'), ('globo araxa mg', '119', 'MG', 'araxa'), ('globo bahia salvador', '91', 'BA', 'salvador'),
+            ('globo ce', '96', 'CE', 'fortaleza'), ('globo df', '26', 'DF', 'brasilia'), ('globo eptv campinas', '11', 'SP', 'campinas'),
+            ('globo eptv central sao carlos', '15', 'SP', 'sao carlos'), ('globo eptv ribeirao preto', '16', 'SP', 'ribeirao preto'), ('globo eptv sul de minas', '2299', 'MG', 'varginha'),
+            ('globo es', '207', 'ES', 'vitoria'), ('globo go', '24', 'GO', 'goiania'), ('globo integracao divinopolis', '2368', 'MG', 'divinopolis'),
+            ('globo inter tv alto litoral', '126', 'RJ', 'cabo frio'), ('globo inter tv cabugi natal', '265', 'RN', 'natal'), ('globo inter tv costa branca rn', '2463', 'RN', 'mossoro'),
+            ('globo inter tv dos vales', '178', 'MG', 'ipatinga'), ('globo inter tv serra mar', '344', 'RJ', 'nova friburgo'), ('globo mg', '23', 'MG', 'belo horizonte'),
+            ('globo mg inter tv grande minas', '2369', 'MG', 'montes claros'), ('globo nsc tv blumenau', '38', 'SC', 'blumenau'), ('globo nsc tv centro oeste', '127', 'SC', 'joacaba'),
+            ('globo nsc tv chapeco', '33', 'SC', 'chapeco'), ('globo nsc tv criciuma', '39', 'SC', 'criciuma'), ('globo nsc tv florianopolis', '37', 'SC', 'florianopolis'),
+            ('globo nsc tv joinville', '40', 'SC', 'joinville'), ('globo pb', '176', 'PB', 'joao pessoa'), ('globo pe', '27', 'PE', 'recife'),
+            ('globo pe asa branca', '327', 'PE', 'caruaru'), ('globo rbs tv caxias do sul', '41', 'RS', 'caxias do sul'), ('globo rbs tv cruz alta', '29', 'RS', 'cruz alta'),
+            ('globo rbs tv passo fundo', '31', 'RS', 'passo fundo'), ('globo rbs tv pelotas', '49', 'RS', 'pelotas'), ('globo rbs tv santa maria', '30', 'RS', 'santa maria'),
+            ('globo rede amazonica rio branco', '318', 'AC', 'rio branco'), ('globo rede amazonica rondonia', '320', 'RO', 'porto velho'), ('globo rede boa vista', '2901', 'RR', 'boa vista'),
+            ('globo rede macapa', '2332', 'AP', 'macapa'), ('globo rj', '22', 'RJ', 'rio de janeiro'), ('globo rpc cascavel', '211', 'PR', 'cascavel'),
+            ('globo rpc curitiba', '28', 'PR', 'curitiba'), ('globo rpc foz do iguacu', '117', 'PR', 'foz do iguacu'), ('globo rpc londrina', '34', 'PR', 'londrina'),
+            ('globo rpc maringa', '35', 'PR', 'maringa'), ('globo rpc ponta grossa', '210', 'PR', 'ponta grossa'), ('globo rpc tv paranavai', '2470', 'PR', 'paranavai'),
+            ('globo rs', '46', 'RS', 'porto alegre'), ('globo tv anhanguera palmas', '322', 'TO', 'palmas'), ('globo tv cabo branco', '176', 'PB', 'joao pessoa'),
+            ('globo tv centro america cuiaba', '235', 'MT', 'cuiaba'), ('globo tv clube teresina', '252', 'PI', 'teresina'), ('globo tv diario mogi das cruzes', '160', 'SP', 'mogi das cruzes'),
+            ('globo tv fronteira presidente prudente', '346', 'SP', 'presidente prudente'), ('globo tv gazeta alagoas', '177', 'AL', 'maceio'), ('globo tv gazeta es sul', '2300', 'ES', 'cachoeiro de itapemirim'),
+            ('globo tv integracao juiz de fora', '106', 'MG', 'juiz de fora'), ('globo tv integracao uberaba', '111', 'MG', 'uberaba'), ('globo tv integracao uberlandia', '112', 'MG', 'uberlandia'),
+            ('globo tv liberal belem', '266', 'PA', 'belem'), ('globo tv mirante cocais', '2431', 'MA', 'imperatriz'), ('globo tv mirante sao luis', '250', 'MA', 'sao luis'),
+            ('globo tv morena ms', '21', 'MS', 'campo grande'), ('globo tv oeste barreiras ba', '2392', 'BA', 'barreiras'), ('globo tv rio sul', '164', 'RJ', 'resende'),
+            ('globo tv santa cruz', '44', 'RS', 'santa cruz do sul'), ('globo tv sergipe aracaju', '130', 'SE', 'aracaju'), ('globo tv subae', '87', 'BA', 'feira de santana'),
+            ('globo tv tem bauru', '18', 'SP', 'bauru'), ('globo tv tem itapetininga', '163', 'SP', 'itapetininga'), ('globo tv tem sao jose do rio preto', '17', 'SP', 'sao jose do rio preto'),
+            ('globo tv tem sorocaba', '20', 'SP', 'sorocaba'), ('globo tv tribuna santos', '10', 'SP', 'santos'), ('globo tv vanguarda s j dos campos', '158', 'SP', 'sao jose dos campos'),
+            ('globo tv vanguarda taubate', '156', 'SP', 'taubate'), ('globo verdes mares cariri', '2447', 'CE', 'juazeiro do norte'), ('record', '1', 'SP', 'sao paulo'),
+            ('record ba itapoan', '91', 'BA', 'salvador'), ('record bauru', '18', 'SP', 'bauru'), ('record belem', '266', 'PA', 'belem'),
+            ('record cabralia', '2436', 'BA', 'itabuna'), ('record campinas', '11', 'SP', 'campinas'), ('record campos dos goytacazes', '136', 'RJ', 'campos dos goytacazes'),
+            ('record curitiba', '28', 'PR', 'curitiba'), ('record df', '26', 'DF', 'brasilia'), ('record es', '207', 'ES', 'vitoria'),
+            ('record florianopolis', '37', 'SC', 'florianopolis'), ('record go', '24', 'GO', 'goiania'), ('record interior sp', '11', 'SP', 'campinas'),
+            ('record litoral vale do parnaiba', '2546', 'PI', 'parnaiba'), ('record manaus', '146', 'AM', 'manaus'), ('record mg', '23', 'MG', 'belo horizonte'),
+            ('record paranaiba de uberlandia', '112', 'MG', 'uberlandia'), ('record recife', '27', 'PE', 'recife'), ('record ribeirao preto', '16', 'SP', 'ribeirao preto'),
+            ('record rio preto', '17', 'SP', 'sao jose do rio preto'), ('record rj', '22', 'RJ', 'rio de janeiro'), ('record rs', '46', 'RS', 'porto alegre'),
+            ('record santos e vale', '10', 'SP', 'santos'), ('record sic tv rondonia', '320', 'RO', 'porto velho'), ('record tv atalaia', '130', 'SE', 'aracaju'),
+            ('record tv cidade ceara', '96', 'CE', 'fortaleza'), ('record tv mt', '235', 'MT', 'cuiaba'), ('record tv tropical rn', '265', 'RN', 'natal'),
+            ('recordtv interior sp', '11', 'SP', 'campinas'), ('sbt amazonas', '146', 'AM', 'manaus'), ('sbt brasilia', '26', 'DF', 'brasilia'),
+            ('sbt campinas', '11', 'SP', 'campinas'), ('sbt interior', '11', 'SP', 'campinas'), ('sbt nacional', '1', 'SP', 'sao paulo'),
+            ('sbt nordeste', '27', 'PE', 'recife'), ('sbt norte', '266', 'PA', 'belem'), ('sbt nova mutum', '2609', 'MT', 'nova mutum'),
+            ('sbt para', '266', 'PA', 'belem'), ('sbt piaui', '252', 'PI', 'teresina'), ('sbt rede massa', '28', 'PR', 'curitiba'),
+            ('sbt riberao preto', '16', 'SP', 'ribeirao preto'), ('sbt rj', '22', 'RJ', 'rio de janeiro'), ('sbt rn', '265', 'RN', 'natal'),
+            ('sbt rs', '46', 'RS', 'porto alegre'), ('sbt sao luis maranhao', '250', 'MA', 'sao luis'), ('sbt scc', '37', 'SC', 'florianopolis'),
+            ('sbt serra dourada', '24', 'GO', 'goiania'), ('sbt tv alterosa leste', '336', 'MG', 'governador valadares'), ('sbt tv alterosa mg', '23', 'MG', 'belo horizonte'),
+            ('sbt tv aratu bahia', '91', 'BA', 'salvador'), ('sbt tv difusora caxias', '89', 'MA', 'caxias'), ('sbt tv jangadeiro ceara', '96', 'CE', 'fortaleza'),
+            ('sbt tv jornal recife', '27', 'PE', 'recife'), ('sbt tv ponta verde alagoas', '177', 'AL', 'maceio'),
+        ]
+        _CAPITAIS = {'AC': '318', 'AL': '177', 'AM': '146',
+                     'AP': '2332', 'BA': '91', 'CE': '96', 'DF': '26',
+                     'ES': '207', 'GO': '24', 'MA': '250', 'MG': '23',
+                     'MS': '21', 'MT': '235', 'PA': '266', 'PB': '176',
+                     'PE': '27', 'PI': '252', 'PR': '28', 'RJ': '22',
+                     'RN': '265', 'RO': '320', 'RR': '2901', 'RS': '46',
+                     'SC': '37', 'SE': '130', 'SP': '1', 'TO': '322'}
+        _TZ_OFF = {'AC': -5, 'AM': -4, 'RO': -4, 'RR': -4,
+                   'MT': -4, 'MS': -4}
+        # marcador forte de outra praca: (trecho no titulo, UFs ok)
+        _WRONG = [
+            ('mt1', {'MT'}), ('mt tv', {'MT'}), ('bom dia mt', {'MT'}),
+            ('rj1', {'RJ'}), ('rj2', {'RJ'}), ('bom dia rio', {'RJ'}),
+            ('jornal anhanguera', {'GO', 'TO'}),
+            ('bom dia goias', {'GO'}),
+            ('bom dia rio grande', {'RS'}), ('rbs noticias', {'RS'}),
+            ('bom dia es', {'ES'}), ('boa noite es', {'ES'}),
+            ('df tv', {'DF'}), ('bom dia df', {'DF'}),
+            ('bom dia amazonas', {'AM', 'RO', 'RR', 'AP', 'AC'}),
+            ('jornal do amazonas', {'AM', 'RO', 'RR', 'AP', 'AC'}),
+            ('bom dia acre', {'AC'}), ('jornal do acre', {'AC'}),
+            ('bom dia ceara', {'CE'}), ('cetv', {'CE'}),
+            ('bom dia parana', {'PR'}), ('boa noite parana', {'PR'}),
+            ('bom dia piaui', {'PI'}), ('piaui tv', {'PI'}),
+            ('bom dia sergipe', {'SE'}),
+            ('bom dia santa catarina', {'SC'}),
+            ('nsc noticias', {'SC'}),
+            ('bom dia pernambuco', {'PE'}),
+            ('bom dia minas', {'MG'}),
+        ]
+        _reg_deadline = time.time() + 180
+
+        def _reg_fetch(path, params):
+            # paginacao de 500; curl primeiro (presente no runner):
+            # urllib truncava/fechava em algumas redes na prova local
+            _rows = int(params.get('rows', 500))
+            if _rows > 500:
+                _docs_all = []
+                for _start in range(0, _rows, 500):
+                    _page = dict(params)
+                    _page['rows'] = min(500, _rows - _start)
+                    _page['start'] = _start
+                    _docs = _reg_fetch(path, _page)
+                    _docs_all += _docs
+                    if len(_docs) < _page['rows']:
+                        break
+                return _docs_all
+            url = ('https://programacao.claro.com.br/gatekeeper/'
+                   + path + '?' + _urlencode(params))
+            last = None
+            for _try in range(3):
+                if time.time() > _reg_deadline:
+                    raise TimeoutError('deadline regional')
+                try:
+                    import subprocess as _sp
+                    _out = _sp.run(
+                        ['curl', '-L', '--compressed', '-sS',
+                         '-A', 'Mozilla/5.0',
+                         '-e', 'https://www.claro.com.br/'
+                               'tv-por-assinatura/programacao/grade',
+                         url], capture_output=True, timeout=60)
+                    return json.loads(
+                        _out.stdout.decode('utf-8', 'replace'))[
+                        'response']['docs']
+                except Exception as e:
+                    last = e
+                try:
+                    req = urllib.request.Request(url, headers={
+                        'User-Agent': 'Mozilla/5.0',
+                        'Referer': 'https://www.claro.com.br/'
+                                   'tv-por-assinatura/programacao/grade',
+                        'Accept-Encoding': 'identity'})
+                    with urllib.request.urlopen(req, timeout=25) as resp:
+                        raw = resp.read()
+                    return json.loads(raw.decode('utf-8', 'replace'))[
+                        'response']['docs']
+                except _httpc.IncompleteRead as e:
+                    try:
+                        return json.loads(
+                            e.partial.decode('utf-8', 'replace'))[
+                            'response']['docs']
+                    except Exception:
+                        last = e
+                except Exception as e:
+                    last = e
+                time.sleep(1 + _try)
+            raise last
+
+        def _reg_network(name):
+            for _x in ('globo', 'record', 'sbt', 'band'):
+                if name.startswith(_x):
+                    return _x
+            return ''
+
+        _targets = [(n, cid, uf, city) for (n, cid, uf, city)
+                    in _REGIONAL if n not in epg]
+        # canais candidatos de todas as pracas numa consulta so
+        _canal_docs = []
+        for _term in ('globo', 'record', 'sbt', 'band'):
+            _canal_docs += _reg_fetch('canal/select', {
+                'q': 'nome:%s*' % _term,
+                'wt': 'json', 'rows': 10000,
+                'sort': 'id_cidade asc, id_canal asc',
+                'fl': 'id_canal nome id_cidade'})
+        _by_city = {}
+        for _d in _canal_docs:
+            _by_city.setdefault(str(_d.get('id_cidade')), []).append(_d)
+
+        def _reg_candidates(name, city_id, city_name):
+            network = _reg_network(name)
+            stop = {network, 'tv', 'rede', 'inter', 'nsc', 'rpc',
+                    'rbs', 'eptv', 'tem', 'vanguarda', 'integracao',
+                    'mirante', 'gazeta', 'tribuna', 'alterosa',
+                    'jornal', 'cidade', 'clube', 'litoral', 'vale',
+                    'interior', 'nacional', 'nordeste', 'norte',
+                    'centro', 'oeste', 'sul', 'leste', 'grande',
+                    'minas'}
+            toks = [t for t in name.split()
+                    if t not in stop
+                    and t not in city_name.split() and len(t) > 2]
+            out = []
+            for _d in _by_city.get(city_id, []):
+                dn = norm(_d.get('nome'))
+                if network not in dn:
+                    continue
+                if any(x in dn for x in ('news', 'sports', 'novelas')):
+                    continue
+                score = sum(10 for t in toks if t in dn)
+                if '(' in _d.get('nome', '') or '-' in _d.get('nome', ''):
+                    score += 3
+                if 'hd' in _d.get('nome', '').lower():
+                    score += 2
+                out.append((score, _d))
+            return sorted(out, key=lambda x: -x[0])
+
+        # programas por praca (alvos + capitais p/ baseline SP/UF)
+        _city_ids = {cid for (_n, cid, _uf, _c) in _targets}
+        _city_ids.update(_CAPITAIS.values())
+        _d0 = datetime.fromtimestamp(
+            now - 86400, timezone.utc).strftime('%Y-%m-%d')
+        _d1 = datetime.fromtimestamp(
+            now + 3 * 86400, timezone.utc).strftime('%Y-%m-%d')
+        _progs = {}
+        for _cid in sorted(_city_ids, key=int):
+            if time.time() > _reg_deadline:
+                print('::warning::epg-regional: deadline, pracas '
+                      'restantes puladas')
+                break
+            _ids = set()
+            for _network in ('globo', 'record', 'sbt', 'band'):
+                for _score, _d in _reg_candidates(
+                        _network, _cid, ''):
+                    _ids.add(str(_d.get('id_canal')))
+            if not _ids:
+                continue
+            try:
+                _docs = _reg_fetch('exibicao/select', {
+                    'q': 'id_cidade:%s AND (%s)' % (
+                        _cid, ' OR '.join(
+                            'id_canal:' + i
+                            for i in sorted(_ids, key=int))),
+                    'fq': 'dh_inicio:[%sT00:00:00Z TO %sT23:59:59Z]'
+                          % (_d0, _d1),
+                    'wt': 'json', 'rows': 5000,
+                    'sort': 'dh_inicio asc',
+                    'fl': 'dh_inicio dh_fim titulo id_canal id_cidade'})
+            except Exception as e:
+                print('::warning::epg-regional: praca %s falhou '
+                      '(segue): %s' % (_cid, e))
+                continue
+            for _d in _docs:
+                _progs.setdefault(
+                    '%s:%s' % (_cid, _d.get('id_canal')),
+                    []).append(_d)
+
+        def _reg_parse(v, uf):
+            # dh_inicio e hora local da praca rotulada Z
+            try:
+                ts = datetime.strptime(
+                    (v or '').strip(), '%Y-%m-%dT%H:%MZ').replace(
+                    tzinfo=timezone.utc).timestamp()
+            except Exception:
+                return None
+            return ts - _TZ_OFF.get(uf, -3) * 3600
+
+        def _reg_wrong(docs, uf):
+            titles = ' | '.join(norm(d.get('titulo')) for d in docs)
+            return [mark for (mark, ok) in _WRONG
+                    if uf not in ok and mark in titles]
+
+        def _reg_signature(docs):
+            return {(d.get('dh_inicio'), norm(d.get('titulo')))
+                    for d in docs}
+
+        _added_reg, _rej_reg = [], []
+        for (_name, _cid, _uf, _city) in _targets:
+            _chosen = None
+            for _score, _d in _reg_candidates(_name, _cid, _city):
+                _docs = _progs.get(
+                    '%s:%s' % (_cid, _d.get('id_canal')), [])
+                if len(_docs) < 10:
+                    continue
+                if _reg_wrong(_docs, _uf):
+                    continue
+                _chosen = (_d, _docs)
+                break
+            if not _chosen:
+                _rej_reg.append(_name)
+                continue
+            _d, _docs = _chosen
+            _affiliate = ('(' in _d.get('nome', '')
+                          or '-' in _d.get('nome', ''))
+            _is_capital = _CAPITAIS.get(_uf) == _cid
+            _diff_sp = None
+            _base_cands = _reg_candidates(
+                _reg_network(_name), '1', 'sao paulo')
+            for _bs, _bd in _base_cands:
+                _bdocs = _progs.get('1:%s' % _bd.get('id_canal'), [])
+                if len(_bdocs) >= 10:
+                    _diff_sp = len(_reg_signature(_docs).symmetric_difference(
+                        _reg_signature(_bdocs)))
+                    break
+            if not (_affiliate or _is_capital
+                    or (_diff_sp is not None and _diff_sp >= 4)):
+                _rej_reg.append(_name)
+                continue
+            _lst = []
+            for _p in _docs:
+                _start = _reg_parse(_p.get('dh_inicio'), _uf)
+                _stop = _reg_parse(_p.get('dh_fim'), _uf)
+                _title = (_p.get('titulo') or '').strip()[:200]
+                if (not _title or _start is None or _stop is None
+                        or not (_stop > _start
+                                and _stop - _start <= 24 * 3600
+                                and _stop > lo and _start <= hi)):
+                    continue
+                _lst.append([int(_start), int(_stop), _title])
+            if len(_lst) < 10:
+                _rej_reg.append(_name)
+                continue
+            epg[_name] = _lst
+            epg_total[0] += len(_lst)
+            _added_reg.append(_name)
+        print('epg-regional Claro: +%d canais regionais com guia '
+              '(%d alvos, %d sem grade local comprovada)'
+              % (len(_added_reg), len(_targets), len(_rej_reg)))
+    except Exception as e:
+        print('::warning::epg-regional: falhou (guia/ciclo seguem):', e)
+
     for k in list(epg):
         seen, uniq = set(), []
         last_stop = 0
@@ -1428,3 +1760,319 @@ try:
              _report['inconclusivo']))
 except Exception as e:
     print('::warning::saude-canais: sonda falhou (ciclo segue):', e)
+
+# ---- Sonda de saude das bases de filmes (saude-bases.json) ----
+# Missao 02/01/2027 (recomendacao n.1 da varredura de filmes):
+# a automacao sondava canais mas nao enxergava base de filme
+# morrendo (gigante caiu, principal com conexoes dobrando).
+# Sonda barata por base do espelho: login (player_api) +
+# cabeca do catalogo (get_vod_streams, le so o inicio e fecha;
+# NAO baixa o catalogo inteiro e NAO sonda stream, que ocupa
+# conexao e arrisca banimento). Relatorio anonimizado: rotulo
+# (Principal/Gigante/Reserva N) + id curto estavel (hash), sem
+# endereco nem credencial. Alerta por transicao sem spam:
+# base viva morta em 2 ciclos seguidos, espelho sem mudar ha
+# >24h, vencimento <7 dias, nenhuma base completa. Falha da
+# sonda vira aviso e nao derruba lista/guia/canais/novelinhas.
+try:
+    if os.environ.get('JTV_SKIP_SAUDE_BASES'):
+        raise RuntimeError('pulado (JTV_SKIP_SAUDE_BASES)')
+    if os.environ.get('JTV_SAUDE_BASES_FAIL'):
+        raise RuntimeError('falha simulada (JTV_SAUDE_BASES_FAIL)')
+    import concurrent.futures as _cfb
+    import hashlib as _hashlib
+    import socket as _socketb
+    import urllib.error as _uerrb
+    from urllib.parse import unquote as _unquote_b, \
+        urlparse as _urlparse_b
+
+    def _bases_do_espelho():
+        bases, seen = [], set()
+        with open(out_path('indice-filmes.txt'), encoding='utf-8') as f:
+            texto = f.read()
+        for line in texto.splitlines():
+            m = re.search(r"https?://[^\s\"'<>]+", line)
+            if not m:
+                continue
+            u = _urlparse_b(m.group(0).rstrip(')];.,'))
+            seg = [s for s in u.path.split('/') if s]
+            kind = [j for j, s in enumerate(seg)
+                    if s.lower() in ('movie', 'series', 'live')]
+            if not kind or kind[0] + 2 >= len(seg):
+                continue
+            k = kind[0]
+            server = u.scheme + '://' + u.netloc + \
+                ('' if k == 0 else '/' + '/'.join(seg[:k]))
+            try:
+                user = _unquote_b(seg[k + 1])
+                passwd = _unquote_b(seg[k + 2])
+            except Exception:
+                user, passwd = seg[k + 1], seg[k + 2]
+            if not user or not passwd or \
+                    re.search(r'\.[a-z0-9]{2,5}$', user, re.I) or \
+                    re.search(r'\.[a-z0-9]{2,5}$', passwd, re.I):
+                continue  # fantasma /movie/usuario/1.mp4 fora
+            key = (server, user, passwd)
+            if key in seen:
+                continue
+            seen.add(key)
+            bases.append({'server': server, 'user': user,
+                          'pass': passwd,
+                          'id': _hashlib.sha256(
+                              (server + '|' + user).encode()
+                          ).hexdigest()[:8]})
+        return bases, texto
+
+    def _erro_curto(e):
+        # motivo generico, nunca endereco/credencial
+        if isinstance(e, _uerrb.HTTPError):
+            return 'HTTP %d' % e.code
+        if isinstance(e, _uerrb.URLError):
+            if isinstance(getattr(e, 'reason', None),
+                          _socketb.gaierror):
+                return 'DNS nao resolve'
+            return 'rede'
+        nome = type(e).__name__
+        if 'Timeout' in nome or 'timeout' in str(e).lower():
+            return 'tempo esgotado'
+        if 'IncompleteRead' in nome:
+            return 'resposta truncada'
+        if 'RemoteDisconnected' in nome or 'ConnectionReset' in nome:
+            return 'conexao fechada'
+        return 'rede'
+
+    def _get_curto(url, cap, timeout=15):
+        req = urllib.request.Request(url, headers={
+            'User-Agent': 'Mozilla/5.0',
+            'Range': 'bytes=0-%d' % (cap - 1)})
+        inicio = time.time()
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            body = resp.read(cap)
+            return resp.status, body, int((time.time() - inicio) * 1000)
+
+    def _sonda_base(b):
+        q = 'username=%s&password=%s' % (quote(b['user'], safe=''),
+                                          quote(b['pass'], safe=''))
+        login_url = b['server'] + '/player_api.php?' + q
+        cat_url = login_url + '&action=get_vod_streams'
+        r = {'id': b['id'], 'login': 'falhou', 'catalogo': 'falhou',
+             'conexoes_ativas': None, 'conexoes_max': None,
+             'vencimento': None, 'ms_login': None,
+             'ms_catalogo': None, 'detalhe': ''}
+        soluco = False
+        # login barato, 1 retry so em falha transitoria (igual app)
+        for tentativa in (1, 2):
+            try:
+                status, body, ms = _get_curto(login_url, 16384)
+                r['ms_login'] = ms
+                d = json.loads(body.decode('utf-8', 'replace'))
+                ui = d.get('user_info') if isinstance(d, dict) else None
+                if isinstance(ui, dict) and \
+                        str(ui.get('auth')) in ('1', 'True'):
+                    exp = int(ui.get('exp_date') or 0) or None
+                    r['vencimento'] = exp
+                    r['conexoes_ativas'] = int(ui.get('active_cons') or 0)
+                    r['conexoes_max'] = int(ui.get('max_connections') or 0) or None
+                    if re.search(r'expir|ban|disabl|inativ',
+                                 str(ui.get('status') or ''), re.I) or \
+                            (exp and exp < time.time()):
+                        r['detalhe'] = 'conta expirada/inativa'
+                    else:
+                        r['login'] = 'ok'
+                    break
+                r['detalhe'] = 'login recusado'
+                break  # recusado nao e transitorio: sem retry
+            except Exception as e:
+                r['detalhe'] = 'login: ' + _erro_curto(e)
+                if tentativa == 1 and not isinstance(
+                        e, _uerrb.HTTPError):
+                    soluco = True
+                    time.sleep(1)
+                    continue
+                break
+        # cabeca do catalogo: le so o inicio e fecha a conexao
+        for tentativa in (1, 2):
+            try:
+                status, body, ms = _get_curto(cat_url, 32768)
+                r['ms_catalogo'] = ms
+                texto = body.decode('utf-8', 'replace').lstrip()
+                if status in (200, 206) and texto.startswith('[') and \
+                        ('"stream_id"' in texto or '"name"' in texto):
+                    r['catalogo'] = 'ok'
+                elif status in (200, 206) and texto.startswith('[]'):
+                    r['detalhe'] = (r['detalhe'] + '; catalogo vazio').strip('; ')
+                else:
+                    r['detalhe'] = (r['detalhe'] +
+                                    '; catalogo HTTP %s' % status).strip('; ')
+                break
+            except Exception as e:
+                if tentativa == 1 and r['login'] == 'ok' and \
+                        not isinstance(e, _uerrb.HTTPError):
+                    soluco = True
+                    time.sleep(1)
+                    continue
+                r['detalhe'] = (r['detalhe'] + '; catalogo: ' +
+                                _erro_curto(e)).strip('; ')
+                break
+        if r['login'] == 'ok' and r['catalogo'] == 'ok':
+            # respondeu mas com soluco (retry) = instavel, nao completa
+            r['estado'] = 'instavel' if soluco else 'viva_completa'
+        elif r['login'] == 'ok':
+            r['estado'] = 'instavel'  # login vivo, catalogo nao
+        elif r['catalogo'] == 'ok':
+            r['estado'] = 'so_catalogo'  # padrao historico da gigante
+        else:
+            r['estado'] = 'morta'
+        return r
+
+    _bases, _espelho_texto = _bases_do_espelho()
+    if not _bases:
+        raise ValueError('espelho sem bases reconheciveis')
+    _prev = {}
+    try:
+        with open(out_path('saude-bases.json'), encoding='utf-8') as _f:
+            _prev = json.load(_f)
+    except Exception:
+        _prev = {}
+    _prev_bases = {x.get('id'): x for x in _prev.get('bases', [])
+                   if isinstance(x, dict)}
+    _prev_alertas = {a.get('chave') for a in _prev.get('alertas', [])
+                     if isinstance(a, dict)}
+
+    with _cfb.ThreadPoolExecutor(max_workers=11) as _pool:
+        _resultados = list(_pool.map(_sonda_base, _bases))
+
+    # rotulos anonimizados estaveis: herda do relatorio anterior;
+    # primeira vez: limite infinito = Gigante, limite grande =
+    # Principal, so-catalogo sem gigante conhecida = Gigante
+    # (padrao historico dela), resto Reserva N na ordem do indice
+    _rotulos = {}
+    for _r in _resultados:
+        _ant = _prev_bases.get(_r['id'], {})
+        if _ant.get('rotulo'):
+            _rotulos[_r['id']] = _ant['rotulo']
+    for _r in _resultados:
+        _max = _r.get('conexoes_max') or 0
+        if _max > 10000:
+            _rotulos[_r['id']] = 'Gigante'
+        elif _max >= 100 and 'Principal' not in _rotulos.values():
+            _rotulos[_r['id']] = 'Principal'
+    if 'Gigante' not in _rotulos.values():
+        for _r in _resultados:
+            if _r['estado'] == 'so_catalogo' and \
+                    _r['id'] not in _rotulos:
+                _rotulos[_r['id']] = 'Gigante'
+                break
+    _usados = {int(m.group(1)) for v in _rotulos.values()
+               for m in [re.match(r'Reserva (\d+)$', v)] if m}
+    for _r in _resultados:
+        if _r['id'] not in _rotulos:
+            _n = 1
+            while _n in _usados:
+                _n += 1
+            _usados.add(_n)
+            _rotulos[_r['id']] = 'Reserva %d' % _n
+
+    _agora = int(time.time())
+    _alertas = []
+
+    def _alerta(chave, tipo, rotulo, mensagem):
+        _alertas.append({'chave': chave, 'tipo': tipo,
+                         'rotulo': rotulo, 'mensagem': mensagem,
+                         'novo': chave not in _prev_alertas})
+
+    _contagem = {'viva_completa': 0, 'so_catalogo': 0,
+                 'instavel': 0, 'morta': 0}
+    for _r in _resultados:
+        _r['rotulo'] = _rotulos[_r['id']]
+        _contagem[_r['estado']] += 1
+        _ant = _prev_bases.get(_r['id'], {})
+        _era_viva = _ant.get('estado') in (
+            'viva_completa', 'so_catalogo', 'instavel') or \
+            (_ant.get('ciclos_morta') or 0) > 0 and \
+            _ant.get('era_viva')
+        if _r['estado'] == 'morta':
+            _r['ciclos_morta'] = (_ant.get('ciclos_morta') or 0) + 1 \
+                if _ant.get('estado') == 'morta' else 1
+            _r['era_viva'] = bool(_era_viva)
+            if _r['era_viva'] and _r['ciclos_morta'] >= 2:
+                _alerta('queda:' + _r['id'], 'base_viva_caiu',
+                        _r['rotulo'],
+                        '%s era viva e esta morta ha %d ciclos seguidos'
+                        % (_r['rotulo'], _r['ciclos_morta']))
+        else:
+            _r['ciclos_morta'] = 0
+            _r['era_viva'] = True
+        _r['dias_para_vencer'] = None
+        if _r.get('vencimento'):
+            _dias = int((_r['vencimento'] - _agora) // 86400)
+            _r['dias_para_vencer'] = _dias
+            if 0 <= _dias < 7:
+                _alerta('vencimento:' + _r['id'], 'vencimento_perto',
+                        _r['rotulo'],
+                        '%s vence em %d dia(s)' % (_r['rotulo'], _dias))
+
+    # espelho velho: mtime no runner e do checkout, nao serve;
+    # vale o hash sem mudar entre ciclos (origem fora = nao muda)
+    _espelho_hash = _hashlib.sha256(
+        _espelho_texto.encode()).hexdigest()[:12]
+    _prev_esp = _prev.get('espelho', {}) if isinstance(
+        _prev.get('espelho'), dict) else {}
+    if _prev_esp.get('hash') == _espelho_hash and \
+            _prev_esp.get('sem_mudanca_desde'):
+        _sem_mudanca = int(_prev_esp['sem_mudanca_desde'])
+    else:
+        _sem_mudanca = _agora
+    _idade_h = round((_agora - _sem_mudanca) / 3600, 1)
+    if _idade_h > 24:
+        _alerta('espelho_velho', 'espelho_velho', 'Espelho',
+                'espelho do indice sem atualizar ha %.0fh '
+                '(fonte original fora)' % _idade_h)
+    if _contagem['viva_completa'] == 0:
+        _alerta('sem_base_completa', 'sem_base_completa', 'Filmes',
+                'nenhuma base de filmes viva completa neste ciclo '
+                '(%d so catalogo, %d instavel, %d morta)'
+                % (_contagem['so_catalogo'], _contagem['instavel'],
+                   _contagem['morta']))
+
+    _novos = [a for a in _alertas if a['novo']]
+    for _a in _novos:
+        print('::warning::saude-bases: ALERTA', _a['mensagem'])
+    _report_b = {
+        'generated': _agora,
+        'total': len(_resultados),
+        'viva_completa': _contagem['viva_completa'],
+        'so_catalogo': _contagem['so_catalogo'],
+        'instavel': _contagem['instavel'],
+        'morta': _contagem['morta'],
+        'bases': [{k: _r.get(k) for k in (
+            'id', 'rotulo', 'estado', 'login', 'catalogo',
+            'conexoes_ativas', 'conexoes_max', 'vencimento',
+            'dias_para_vencer', 'ms_login', 'ms_catalogo',
+            'ciclos_morta', 'era_viva', 'detalhe')}
+            for _r in _resultados],
+        'espelho': {'hash': _espelho_hash,
+                    'sem_mudanca_desde': _sem_mudanca,
+                    'idade_horas': _idade_h},
+        'alertas': _alertas,
+        'novos_alertas': _novos,
+        'nota': 'sonda barata login+cabeca de catalogo, sem stream; '
+                'rotulos anonimizados, sem endereco/credencial; '
+                'alerta so na transicao (mesmo estado nao repete)',
+    }
+    write_atomic(out_path('saude-bases.json'), json.dumps(
+        _report_b, ensure_ascii=False, indent=1))
+    print('saude-bases.json: %d bases, %d viva completa, %d so '
+          'catalogo, %d instavel, %d morta; alertas %d (%d novos)'
+          % (_report_b['total'], _contagem['viva_completa'],
+             _contagem['so_catalogo'], _contagem['instavel'],
+             _contagem['morta'], len(_alertas), len(_novos)))
+    for _r in _resultados:
+        print('  %s: %s (login %s, catalogo %s%s)'
+              % (_r['rotulo'], _r['estado'], _r['login'],
+                 _r['catalogo'],
+                 ', %s/%s conexoes' % (_r['conexoes_ativas'],
+                                       _r['conexoes_max'])
+                 if _r.get('conexoes_max') else ''))
+except Exception as e:
+    print('::warning::saude-bases: sonda falhou (ciclo segue):', e)
