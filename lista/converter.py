@@ -413,11 +413,25 @@ try:
     from urllib.parse import unquote as _unquote2
     from urllib.parse import urljoin as _urljoin2
 
+    # (url, filtro): varredura 02/01/2027 mediu ganho real em
+    # IPTV-org Portugues filtrado .br (+6 vivos aqui, unico
+    # equivalente p/ mortos/inconclusivos) e TV Meu Tedio CC0
+    # filtrado Brasil (+27 vivos aqui, ~15 genuinos BR). FAST de
+    # terceiro (RunTime/Soul/Pluto/Samsung) e Portugal fora.
     _ABERTOS_SOURCES = [
-        'https://github.com/iptv-com/iptv/raw/refs/heads/main/lists/brazil.m3u',
-        'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_brazil.m3u8',
-        'https://iptv-org.github.io/iptv/countries/br.m3u',
+        ('https://github.com/iptv-com/iptv/raw/refs/heads/main/lists/brazil.m3u', None),
+        ('https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_brazil.m3u8', None),
+        ('https://iptv-org.github.io/iptv/countries/br.m3u', None),
+        ('https://iptv-org.github.io/iptv/languages/por.m3u', 'br'),
+        ('https://raw.githubusercontent.com/helenfernanda/gratis/main/iptvlegal.m3u', 'meutedio'),
     ]
+    _ABERTOS_BLOCK = ('runtime', 'toon googles', 'soul tv',
+                      'pluto', 'samsung', 'artv',
+                      'assim e portugal', 'latin america',
+                      'comedy central', 'discovery science',
+                      'discovery world', 'dreamworks',
+                      'masterchef', 'nickelodeon', 'tcm',
+                      'sic tv', 'fifa', 'red bull')
     _ABERTOS_CAP = 300  # teto saneado de adicoes por rodada
     _ABERTOS_CAT = 'Canais abertos'
 
@@ -518,7 +532,7 @@ try:
     _cand = {}
     _exist = {}
     _src_ok = 0
-    for _src in _ABERTOS_SOURCES:
+    for _src, _filtro in _ABERTOS_SOURCES:
         try:
             _txt = fetch_text(_src, cap=8_000_000, total_timeout=45)
         except Exception as e:
@@ -526,17 +540,31 @@ try:
                   '(segue com as outras):', e)
             continue
         _src_ok += 1
-        _cur_name, _cur_logo = None, ''
+        _cur_name, _cur_logo, _cur_keep = None, '', True
         for _line in _txt.splitlines():
             _line = _line.strip()
             if _line.startswith('#EXTINF'):
                 _cur_name = _ab_clean_name(
-                    _line.rsplit(',', 1)[-1].strip())
+                    _line.rsplit(',', 1)[-1].strip().split('|')[0])
+                _mtid = re.search(r'tvg-id="([^"]*)"', _line)
+                _mgrp = re.search(r'group-title="([^"]*)"', _line)
+                _tid = _mtid.group(1).lower() if _mtid else ''
+                _grp = _mgrp.group(1) if _mgrp else ''
+                if _filtro == 'br':
+                    _cur_keep = _tid.endswith('.br')
+                elif _filtro == 'meutedio':
+                    _cur_keep = (_grp.startswith('Brasil:')
+                                 or _tid.endswith('.br'))
+                else:
+                    _cur_keep = True
+                if any(b in _ab_norm(_cur_name)
+                       for b in _ABERTOS_BLOCK):
+                    _cur_keep = False
                 _mlogo = re.search(r'tvg-logo="([^"]*)"', _line)
                 _cur_logo = _mlogo.group(1) if _mlogo else ''
                 if not re.match(r"https?://[^\s\"']+$", _cur_logo):
                     _cur_logo = ''
-            elif _line.startswith('http') and _cur_name:
+            elif _line.startswith('http') and _cur_name and _cur_keep:
                 _url = _line.split()[0]
                 if re.match(r'https?://[^/]*@', _url):
                     _cur_name = None
@@ -707,6 +735,8 @@ try:
             '/main/globo.xml',
             'https://raw.githubusercontent.com/limaalef/BrazilTVEPG'
             '/main/epg.xml',
+            'https://raw.githubusercontent.com/limaalef/BrazilTVEPG'
+            '/main/xsports.xml',
         ])
         # aliases minimos e seguros (nome na nossa lista -> nome no
         # feed reserva); grade nacional nunca casa canal regional
@@ -718,12 +748,48 @@ try:
             # regional alem de SP nao existe em fonte aberta
             'band sp': 'band sp local',
             'sbt sp': 'sbt sao paulo',
+            # aliases seguros medidos 02/01/2027 contra os feeds
+            # atuais (mesmo canal, nome curto no feed); nenhum
+            # mapeia grade nacional/SP em afiliada regional
+            'canal futura': 'futura',
+            'cartoon network': 'cartoon',
+            'discovery channel': 'discovery',
+            'discovery id': 'id',
+            'tv cultura': 'cultura',
+            'tv gazeta': 'gazeta',
+            'playtv': 'play tv',
+            'n sports': 'nsports',
+            'usa network': 'usa',
+            'nhk world': 'nhk',
+            'rai italia': 'rai',
+            'rbi tv': 'rbi',
+            'l ke': 'like',
+            'times brasil': 'times exclusivo cnbc',
+            'x sports': 'xsports',
+            'novo tempo': 'tv novo tempo',
+            'recordtv sao paulo': 'record sao paulo',
+            'paramount 03': 'paramount 3',
         }
     print('epg: rota do guia:', epg_route)
     wanted = {}
     for c in channels:
         n = norm(c['name'])
         wanted.setdefault(alias.get(n, n), []).append(n)
+    # defeito medido 02/01/2027: wanted nascia so dos nomes da
+    # origem (392) e os abertos adicionados nunca casavam guia.
+    # Uniao com os nomes da lista publicada atual (527).
+    try:
+        with open(out_path('saimo-canais.m3u'), encoding='utf-8') as _f:
+            for _line in _f:
+                if _line.startswith('#EXTINF'):
+                    _n = norm(_line.rsplit(',', 1)[-1].strip())
+                    if _n and _n not in wanted.get(
+                            alias.get(_n, _n), []):
+                        wanted.setdefault(
+                            alias.get(_n, _n), []).append(_n)
+    except Exception as _e:
+        print('::warning::epg: nomes da lista publicada nao '
+              'entraram no casamento:', _e)
     now = time.time()
     lo, hi = now - 1800, now + 48 * 3600  # passado não ocupa vaga do teto
     epg = {}
